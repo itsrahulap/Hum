@@ -1,0 +1,218 @@
+package com.rahul.hum
+
+import android.Manifest
+import android.app.Activity
+import android.app.RecoverableSecurityException
+import android.content.ContentUris
+import android.content.ContentValues
+import android.content.Intent
+import android.content.IntentSender
+import android.content.pm.PackageManager
+import android.media.MediaMetadataRetriever
+import android.net.Uri
+import android.os.Build
+import android.provider.MediaStore
+import com.ryanheise.audioservice.AudioServiceActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
+import java.io.File
+import java.util.concurrent.Executors
+
+private const val PERMISSION_REQUEST = 4101
+private const val DELETE_REQUEST = 4102
+
+class MainActivity : AudioServiceActivity() {
+    private val io = Executors.newSingleThreadExecutor()
+    private var permissionResult: MethodChannel.Result? = null
+    private var deleteResult: MethodChannel.Result? = null
+    private var retryDelete: Uri? = null
+    private val audioPermission
+        get() =
+            if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO
+            else Manifest.permission.READ_EXTERNAL_STORAGE
+
+    override fun popSystemNavigator() = moveTaskToBack(true)
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "hum/media").setMethodCallHandler { call, result ->
+            when (call.method) {
+                "permission" -> permission(result)
+                "scan" -> background(result) { scan() }
+                "save" -> background(result) {
+                    save(
+                        call.argument<String>("path")!!,
+                        call.argument<String>("fileName")!!,
+                        call.argument<String>("title")!!,
+                        call.argument<String>("mimeType")!!,
+                    )
+                }
+                "delete" -> delete(Uri.parse(call.argument<String>("uri")!!), result)
+                else -> result.notImplemented()
+            }
+        }
+    }
+
+    private fun background(result: MethodChannel.Result, work: () -> Any?) {
+        io.execute {
+            try {
+                val value = work()
+                runOnUiThread { result.success(value) }
+            } catch (e: Exception) {
+                runOnUiThread { result.error(if (e is IllegalArgumentException) "not-audio" else "media", e.message, null) }
+            }
+        }
+    }
+
+    private fun permission(result: MethodChannel.Result) {
+        if (checkSelfPermission(audioPermission) == PackageManager.PERMISSION_GRANTED) return result.success(true)
+        if (permissionResult != null) return result.success(false)
+        permissionResult = result
+        requestPermissions(arrayOf(audioPermission), PERMISSION_REQUEST)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != PERMISSION_REQUEST) return
+        permissionResult?.success(grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED)
+        permissionResult = null
+    }
+
+    private fun scan(): List<Map<String, Any>> {
+        val columns = arrayOf(
+            MediaStore.Audio.Media._ID,
+            MediaStore.Audio.Media.TITLE,
+            MediaStore.Audio.Media.ARTIST,
+            MediaStore.Audio.Media.DURATION,
+            MediaStore.Audio.Media.DATE_ADDED,
+        )
+        val songs = mutableListOf<Map<String, Any>>()
+        contentResolver.query(
+            MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+            columns,
+            "${MediaStore.Audio.Media.IS_MUSIC} != 0",
+            null,
+            "${MediaStore.Audio.Media.DATE_ADDED} DESC",
+        )?.use { cursor ->
+            while (cursor.moveToNext()) {
+                val artist = cursor.getString(2)
+                songs.add(
+                    mapOf(
+                        "uri" to songUri(cursor.getLong(0)).toString(),
+                        "title" to (cursor.getString(1) ?: "Unknown title"),
+                        "artist" to if (artist == null || artist == MediaStore.UNKNOWN_STRING) "Unknown artist" else artist,
+                        "durationMs" to cursor.getLong(3),
+                        "addedMs" to cursor.getLong(4) * 1000,
+                    ),
+                )
+            }
+        }
+        return songs
+    }
+
+    private fun songUri(id: Long) = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id)
+
+    private fun tags(path: String, title: String): Map<String, Any> {
+        val reader = MediaMetadataRetriever()
+        try {
+            reader.setDataSource(path)
+            fun read(key: Int) = reader.extractMetadata(key)?.takeIf { it.isNotBlank() }
+            require(read(MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO) != null) { "No audio" }
+            return mapOf(
+                "title" to (read(MediaMetadataRetriever.METADATA_KEY_TITLE) ?: title),
+                "artist" to (read(MediaMetadataRetriever.METADATA_KEY_ARTIST) ?: "Unknown artist"),
+                "durationMs" to (read(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toIntOrNull() ?: 0),
+            )
+        } catch (e: RuntimeException) {
+            throw IllegalArgumentException("Not an audio file", e)
+        } finally {
+            reader.release()
+        }
+    }
+
+    private fun save(path: String, fileName: String, title: String, mimeType: String): Map<String, Any> {
+        val tags = tags(path, title)
+        val values = ContentValues().apply {
+            put(MediaStore.Audio.Media.DISPLAY_NAME, fileName)
+            put(MediaStore.Audio.Media.TITLE, tags["title"] as String)
+            put(MediaStore.Audio.Media.ARTIST, tags["artist"] as String)
+            put(MediaStore.Audio.Media.MIME_TYPE, mimeType)
+            put(MediaStore.Audio.Media.RELATIVE_PATH, "Music/Hum")
+            put(MediaStore.Audio.Media.IS_PENDING, 1)
+        }
+        val collection = MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+        val uri = contentResolver.insert(collection, values) ?: error("Could not create the file")
+        var saved = false
+        try {
+            (contentResolver.openOutputStream(uri) ?: error("Could not open the file")).use { out ->
+                File(path).inputStream().use { it.copyTo(out) }
+            }
+            val done = ContentValues().apply { put(MediaStore.Audio.Media.IS_PENDING, 0) }
+            check(contentResolver.update(uri, done, null, null) == 1) { "Could not publish the file" }
+            saved = true
+        } finally {
+            if (!saved) contentResolver.delete(uri, null, null)
+        }
+        return tags + ("uri" to songUri(ContentUris.parseId(uri)).toString())
+    }
+
+    private fun delete(uri: Uri, result: MethodChannel.Result) {
+        if (deleteResult != null) return result.success(false)
+        deleteResult = result
+        runDelete(uri, true)
+    }
+
+    private fun runDelete(uri: Uri, mayAsk: Boolean) {
+        io.execute {
+            try {
+                val deleted = contentResolver.delete(uri, null, null) > 0 || isGone(uri)
+                runOnUiThread { finishDelete(deleted) }
+            } catch (e: SecurityException) {
+                val gone = isGone(uri)
+                runOnUiThread { if (gone) finishDelete(true) else if (mayAsk) askDelete(uri, e) else finishDelete(false) }
+            } catch (e: Exception) {
+                runOnUiThread { finishDelete(false) }
+            }
+        }
+    }
+
+    private fun isGone(uri: Uri): Boolean {
+        if (checkSelfPermission(audioPermission) != PackageManager.PERMISSION_GRANTED) return false
+        val columns = arrayOf(MediaStore.Audio.Media._ID)
+        return runCatching { contentResolver.query(uri, columns, null, null, null)?.use { it.count == 0 } }
+            .getOrNull() == true
+    }
+
+    private fun askDelete(uri: Uri, e: SecurityException) {
+        try {
+            val sender = if (Build.VERSION.SDK_INT >= 30) {
+                MediaStore.createDeleteRequest(contentResolver, listOf(uri)).intentSender
+            } else {
+                retryDelete = uri
+                (e as? RecoverableSecurityException)?.userAction?.actionIntent?.intentSender ?: return finishDelete(false)
+            }
+            startIntentSenderForResult(sender, DELETE_REQUEST, null, 0, 0, 0)
+        } catch (failed: IntentSender.SendIntentException) {
+            finishDelete(false)
+        } catch (failed: IllegalArgumentException) {
+            finishDelete(false)
+        }
+    }
+
+    private fun finishDelete(deleted: Boolean) {
+        retryDelete = null
+        deleteResult?.success(deleted)
+        deleteResult = null
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != DELETE_REQUEST) return
+        val retry = retryDelete
+        when {
+            resultCode != Activity.RESULT_OK -> finishDelete(false)
+            retry != null -> runDelete(retry, false)
+            else -> finishDelete(true)
+        }
+    }
+}
