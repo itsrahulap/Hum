@@ -28,17 +28,19 @@ class _SearchState extends State<Search> {
     child: Text(text, style: style(17, weight: FontWeight.w900)),
   );
 
-  Widget _entry(Widget leading, String title, int count, VoidCallback onTap) => ListTile(
-    contentPadding: const EdgeInsets.symmetric(horizontal: 24),
-    leading: leading,
-    title: Text(
-      title,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: style(15, weight: FontWeight.w700),
+  Widget _entry(Widget leading, String title, int count, VoidCallback onTap) => Press(
+    child: ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+      leading: leading,
+      title: Text(
+        title,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: style(15, weight: FontWeight.w700),
+      ),
+      subtitle: Text(songCount(count), style: style(13, color: skin.mute)),
+      onTap: onTap,
     ),
-    subtitle: Text(songCount(count), style: style(13, color: skin.mute)),
-    onTap: onTap,
   );
 
   void _showArtist(String artist) {
@@ -120,10 +122,12 @@ class _SearchState extends State<Search> {
               prefixIcon: Icon(Icons.search_rounded, color: skin.fade),
               suffixIcon: _query.text.isEmpty
                   ? null
-                  : IconButton(
-                      tooltip: 'Clear search',
-                      onPressed: _query.clear,
-                      icon: Icon(Icons.close_rounded, color: skin.fade),
+                  : Press(
+                      child: IconButton(
+                        tooltip: 'Clear search',
+                        onPressed: _query.clear,
+                        icon: Icon(Icons.close_rounded, color: skin.fade),
+                      ),
                     ),
             ),
           ),

@@ -17,30 +17,32 @@ class PlaylistTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
-    child: GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          playlist == null ? _LikedCover(size: size, radius: 26) : Cover(playlist!.art, size: size, radius: 26),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 10, 4, 0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  playlist?.name ?? 'Liked',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: style(15, weight: FontWeight.w700),
-                ),
-                const SizedBox(height: 3),
-                Text(songCount(count), maxLines: 1, style: style(13, color: skin.mute)),
-              ],
+    child: Press(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            playlist == null ? _LikedCover(size: size, radius: 26) : Cover(playlist!.art, size: size, radius: 26),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 10, 4, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    playlist?.name ?? 'Liked',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: style(15, weight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(songCount(count), maxLines: 1, style: style(13, color: skin.mute)),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     ),
   );
@@ -58,25 +60,27 @@ class Playlists extends StatelessWidget {
 
   Widget _newTile(BuildContext context, double size) => Semantics(
     button: true,
-    child: GestureDetector(
-      onTap: () => _create(context),
-      child: Align(
-        alignment: Alignment.topLeft,
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(color: skin.soft, borderRadius: BorderRadius.circular(26)),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              CircleAvatar(
-                radius: 26,
-                backgroundColor: skin.lime,
-                child: const Icon(Icons.add_rounded, color: onTint, size: 30),
-              ),
-              const SizedBox(height: 14),
-              Text('New playlist', style: style(14, weight: FontWeight.w700)),
-            ],
+    child: Press(
+      child: GestureDetector(
+        onTap: () => _create(context),
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: Container(
+            width: size,
+            height: size,
+            decoration: BoxDecoration(color: skin.soft, borderRadius: BorderRadius.circular(26)),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                CircleAvatar(
+                  radius: 26,
+                  backgroundColor: skin.lime,
+                  child: const Icon(Icons.add_rounded, color: onTint, size: 30),
+                ),
+                const SizedBox(height: 14),
+                Text('New playlist', style: style(14, weight: FontWeight.w700)),
+              ],
+            ),
           ),
         ),
       ),
@@ -138,10 +142,14 @@ class PlaylistPage extends StatelessWidget {
         title: Text('Delete ${p.name}?'),
         content: const Text('The songs stay on your phone.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Cancel')),
-          TextButton(
-            onPressed: () => Navigator.pop(dialog, true),
-            child: const Text('Delete', style: TextStyle(color: danger)),
+          Press(
+            child: TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Cancel')),
+          ),
+          Press(
+            child: TextButton(
+              onPressed: () => Navigator.pop(dialog, true),
+              child: const Text('Delete', style: TextStyle(color: danger)),
+            ),
           ),
         ],
       ),
@@ -191,18 +199,20 @@ class PlaylistPage extends StatelessWidget {
   Widget _header(BuildContext context, List<Song> songs) {
     final p = playlist;
     Widget button(String label, IconData icon, Color fill, Color ink, VoidCallback? onPressed) => Expanded(
-      child: FilledButton.icon(
-        style: FilledButton.styleFrom(
-          backgroundColor: fill,
-          foregroundColor: ink,
-          disabledBackgroundColor: fill.withValues(alpha: .5),
-          minimumSize: const Size.fromHeight(52),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+      child: Press(
+        child: FilledButton.icon(
+          style: FilledButton.styleFrom(
+            backgroundColor: fill,
+            foregroundColor: ink,
+            disabledBackgroundColor: fill.withValues(alpha: .5),
+            minimumSize: const Size.fromHeight(52),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          ),
+          onPressed: onPressed,
+          icon: Icon(icon),
+          label: Text(label),
         ),
-        onPressed: onPressed,
-        icon: Icon(icon),
-        label: Text(label),
       ),
     );
     return Padding(
@@ -211,27 +221,31 @@ class PlaylistPage extends StatelessWidget {
         children: [
           Row(
             children: [
-              IconButton(
-                padding: EdgeInsets.zero,
-                alignment: Alignment.centerLeft,
-                tooltip: 'Back',
-                onPressed: () => Navigator.pop(context),
-                icon: const Icon(Icons.arrow_back_rounded, color: onTint),
+              Press(
+                child: IconButton(
+                  padding: EdgeInsets.zero,
+                  alignment: Alignment.centerLeft,
+                  tooltip: 'Back',
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(Icons.arrow_back_rounded, color: onTint),
+                ),
               ),
               const Spacer(),
               if (p != null)
-                PopupMenuButton<void Function()>(
-                  tooltip: 'Playlist options',
-                  icon: const Icon(Icons.more_vert_rounded, color: onTint),
-                  onSelected: (run) => run(),
-                  itemBuilder: (_) => [
-                    PopupMenuItem(value: () => push(context, AddSongs(p)), child: const Text('Add songs')),
-                    PopupMenuItem(value: () => _rename(context, p), child: const Text('Rename')),
-                    PopupMenuItem(
-                      value: () => _delete(context, p),
-                      child: const Text('Delete playlist', style: TextStyle(color: danger)),
-                    ),
-                  ],
+                Press(
+                  child: PopupMenuButton<void Function()>(
+                    tooltip: 'Playlist options',
+                    icon: const Icon(Icons.more_vert_rounded, color: onTint),
+                    onSelected: (run) => run(),
+                    itemBuilder: (_) => [
+                      PopupMenuItem(value: () => push(context, AddSongs(p)), child: const Text('Add songs')),
+                      PopupMenuItem(value: () => _rename(context, p), child: const Text('Rename')),
+                      PopupMenuItem(
+                        value: () => _delete(context, p),
+                        child: const Text('Delete playlist', style: TextStyle(color: danger)),
+                      ),
+                    ],
+                  ),
                 )
               else
                 const SizedBox(height: 48),
@@ -373,14 +387,16 @@ class _AddSongsState extends State<AddSongs> {
                   return SongRow(
                     song,
                     onTap: flip,
-                    trailing: IconButton(
-                      tooltip: on ? 'Deselect' : 'Select',
-                      isSelected: on,
-                      onPressed: flip,
-                      icon: Icon(
-                        on ? Icons.check_circle_rounded : Icons.circle_outlined,
-                        size: 28,
-                        color: on ? Theme.of(context).colorScheme.primary : skin.mute,
+                    trailing: Press(
+                      child: IconButton(
+                        tooltip: on ? 'Deselect' : 'Select',
+                        isSelected: on,
+                        onPressed: flip,
+                        icon: Icon(
+                          on ? Icons.check_circle_rounded : Icons.circle_outlined,
+                          size: 28,
+                          color: on ? Theme.of(context).colorScheme.primary : skin.mute,
+                        ),
                       ),
                     ),
                   );

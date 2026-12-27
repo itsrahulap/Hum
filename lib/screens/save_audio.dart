@@ -91,25 +91,31 @@ class _SaveAudioState extends State<SaveAudio> {
         child: ListView(
           shrinkWrap: true,
           children: [
-            ListTile(
-              leading: Icon(Icons.add_rounded, color: skin.ink),
-              title: Text('New playlist', style: style(15, weight: FontWeight.w700)),
-              onTap: () => Navigator.pop(context, 'new'),
+            Press(
+              child: ListTile(
+                leading: Icon(Icons.add_rounded, color: skin.ink),
+                title: Text('New playlist', style: style(15, weight: FontWeight.w700)),
+                onTap: () => Navigator.pop(context, 'new'),
+              ),
             ),
-            ListTile(
-              leading: Icon(Icons.not_interested_rounded, color: skin.mute),
-              title: Text('No playlist', style: style(15)),
-              onTap: () => Navigator.pop(context, ''),
+            Press(
+              child: ListTile(
+                leading: Icon(Icons.not_interested_rounded, color: skin.mute),
+                title: Text('No playlist', style: style(15)),
+                onTap: () => Navigator.pop(context, ''),
+              ),
             ),
             for (final p in library.playlists)
-              ListTile(
-                leading: Cover(p.art),
-                title: Text(p.name, style: style(15, weight: FontWeight.w700)),
-                subtitle: Text(songCount(library.songsOf(p).length), style: style(13, color: skin.mute)),
-                trailing: p.id == _playlistId
-                    ? Icon(Icons.check_circle_rounded, color: skin.ink, semanticLabel: 'Selected')
-                    : null,
-                onTap: () => Navigator.pop(context, p.id),
+              Press(
+                child: ListTile(
+                  leading: Cover(p.art),
+                  title: Text(p.name, style: style(15, weight: FontWeight.w700)),
+                  subtitle: Text(songCount(library.songsOf(p).length), style: style(13, color: skin.mute)),
+                  trailing: p.id == _playlistId
+                      ? Icon(Icons.check_circle_rounded, color: skin.ink, semanticLabel: 'Selected')
+                      : null,
+                  onTap: () => Navigator.pop(context, p.id),
+                ),
               ),
           ],
         ),
@@ -182,10 +188,12 @@ class _SaveAudioState extends State<SaveAudio> {
               ),
             ),
             if (!job.saving)
-              IconButton(
-                tooltip: job.error == null ? 'Cancel' : 'Dismiss',
-                onPressed: () => downloads.cancel(job),
-                icon: const Icon(Icons.close_rounded, size: 20, color: onTint),
+              Press(
+                child: IconButton(
+                  tooltip: job.error == null ? 'Cancel' : 'Dismiss',
+                  onPressed: () => downloads.cancel(job),
+                  icon: const Icon(Icons.close_rounded, size: 20, color: onTint),
+                ),
               ),
           ],
         ),
@@ -198,11 +206,13 @@ class _SaveAudioState extends State<SaveAudio> {
                     Expanded(
                       child: Text(job.error!, style: style(12, color: onTint)),
                     ),
-                    TextButton(
-                      onPressed: () => downloads.retry(job),
-                      child: Text(
-                        'Try again',
-                        style: style(13, color: onTint, weight: FontWeight.w700),
+                    Press(
+                      child: TextButton(
+                        onPressed: () => downloads.retry(job),
+                        child: Text(
+                          'Try again',
+                          style: style(13, color: onTint, weight: FontWeight.w700),
+                        ),
                       ),
                     ),
                   ],
@@ -287,10 +297,12 @@ class _SaveAudioState extends State<SaveAudio> {
                 prefixIcon: Icon(Icons.link_rounded, color: skin.mute),
                 suffixIcon: file != null
                     ? const Icon(Icons.check_rounded, color: Color(0xFF23804A), semanticLabel: 'Link found')
-                    : IconButton(
-                        tooltip: 'Paste',
-                        onPressed: _paste,
-                        icon: Icon(Icons.content_paste_rounded, color: skin.mute),
+                    : Press(
+                        child: IconButton(
+                          tooltip: 'Paste',
+                          onPressed: _paste,
+                          icon: Icon(Icons.content_paste_rounded, color: skin.mute),
+                        ),
                       ),
               ),
             ),
@@ -413,32 +425,34 @@ class _SaveAudioState extends State<SaveAudio> {
         Material(
           color: skin.soft,
           borderRadius: BorderRadius.circular(20),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(20),
-            onTap: _pickPlaylist,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(10, 9, 12, 9),
-              child: Row(
-                children: [
-                  Cover(playlist?.art ?? 0),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Add to playlist', style: style(12, color: skin.mute)),
-                        const SizedBox(height: 4),
-                        Text(
-                          playlist?.name ?? 'None',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: style(15, weight: FontWeight.w700),
-                        ),
-                      ],
+          child: Press(
+            child: InkWell(
+              borderRadius: BorderRadius.circular(20),
+              onTap: _pickPlaylist,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(10, 9, 12, 9),
+                child: Row(
+                  children: [
+                    Cover(playlist?.art ?? 0),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Add to playlist', style: style(12, color: skin.mute)),
+                          const SizedBox(height: 4),
+                          Text(
+                            playlist?.name ?? 'None',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: style(15, weight: FontWeight.w700),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  Icon(Icons.chevron_right_rounded, color: skin.mute),
-                ],
+                    Icon(Icons.chevron_right_rounded, color: skin.mute),
+                  ],
+                ),
               ),
             ),
           ),

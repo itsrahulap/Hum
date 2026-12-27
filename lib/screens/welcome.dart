@@ -89,15 +89,17 @@ class _WelcomeState extends State<Welcome> {
                           onPressed: _busy ? () {} : _find,
                         ),
                         const SizedBox(height: 8),
-                        TextButton(
-                          style: TextButton.styleFrom(
-                            foregroundColor: skin.onHero,
-                            minimumSize: const Size.fromHeight(48),
-                          ),
-                          onPressed: _busy ? null : library.setOnboarded,
-                          child: Text(
-                            'Start with an empty library',
-                            style: style(14, color: skin.onHero, weight: FontWeight.w500),
+                        Press(
+                          child: TextButton(
+                            style: TextButton.styleFrom(
+                              foregroundColor: skin.onHero,
+                              minimumSize: const Size.fromHeight(48),
+                            ),
+                            onPressed: _busy ? null : library.setOnboarded,
+                            child: Text(
+                              'Start with an empty library',
+                              style: style(14, color: skin.onHero, weight: FontWeight.w500),
+                            ),
                           ),
                         ),
                       ],

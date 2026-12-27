@@ -20,19 +20,21 @@ class Settings extends StatelessWidget {
     child: MergeSemantics(
       child: Semantics(
         button: onTap != null,
-        child: GestureDetector(
-          onTap: onTap,
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 48),
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-            decoration: BoxDecoration(color: skin.soft, borderRadius: BorderRadius.circular(16)),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(label, style: style(14, weight: FontWeight.w500)),
-                ),
-                Text(value, style: style(14, color: skin.mute)),
-              ],
+        child: Press(
+          child: GestureDetector(
+            onTap: onTap,
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 48),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+              decoration: BoxDecoration(color: skin.soft, borderRadius: BorderRadius.circular(16)),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(label, style: style(14, weight: FontWeight.w500)),
+                  ),
+                  Text(value, style: style(14, color: skin.mute)),
+                ],
+              ),
             ),
           ),
         ),
@@ -43,33 +45,35 @@ class Settings extends StatelessWidget {
   Widget _swatch(String key, Skin s) => Semantics(
     button: true,
     selected: library.look == key,
-    child: GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () {
-        library.setLook(key);
-        _rebuildAll(WidgetsBinding.instance.rootElement!);
-      },
-      child: Column(
-        children: [
-          Container(
-            width: 62,
-            height: 62,
-            padding: const EdgeInsets.all(5),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: library.look == key ? skin.ink : Colors.transparent, width: 2),
-            ),
-            child: DecoratedBox(
+    child: Press(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          library.setLook(key);
+          _rebuildAll(WidgetsBinding.instance.rootElement!);
+        },
+        child: Column(
+          children: [
+            Container(
+              width: 62,
+              height: 62,
+              padding: const EdgeInsets.all(5),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: s.hero,
-                border: Border.all(color: skin.line),
+                border: Border.all(color: library.look == key ? skin.ink : Colors.transparent, width: 2),
+              ),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: s.hero,
+                  border: Border.all(color: skin.line),
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 6),
-          Text(s.label, style: style(12, weight: FontWeight.w500)),
-        ],
+            const SizedBox(height: 6),
+            Text(s.label, style: style(12, weight: FontWeight.w500)),
+          ],
+        ),
       ),
     ),
   );

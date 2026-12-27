@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
@@ -167,12 +168,14 @@ class Header extends StatelessWidget {
         if (leading != null)
           Align(
             alignment: Alignment.centerLeft,
-            child: IconButton(
-              padding: EdgeInsets.zero,
-              alignment: Alignment.centerLeft,
-              tooltip: 'Back',
-              onPressed: () => Navigator.pop(context),
-              icon: Icon(leading, color: skin.onHero),
+            child: Press(
+              child: IconButton(
+                padding: EdgeInsets.zero,
+                alignment: Alignment.centerLeft,
+                tooltip: 'Back',
+                onPressed: () => Navigator.pop(context),
+                icon: Icon(leading, color: skin.onHero),
+              ),
             ),
           ),
         Row(
@@ -203,21 +206,23 @@ class PrimaryButton extends StatelessWidget {
   final IconData? icon;
   final Color? color, textColor;
   @override
-  Widget build(BuildContext context) => FilledButton(
-    style: FilledButton.styleFrom(
-      backgroundColor: color ?? skin.btn,
-      foregroundColor: textColor ?? skin.onBtn,
-      minimumSize: const Size.fromHeight(56),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(21)),
-      textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-    ),
-    onPressed: onPressed,
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (icon != null) Padding(padding: const EdgeInsets.only(right: 10), child: Icon(icon)),
-        Flexible(child: Text(label, textAlign: TextAlign.center)),
-      ],
+  Widget build(BuildContext context) => Press(
+    child: FilledButton(
+      style: FilledButton.styleFrom(
+        backgroundColor: color ?? skin.btn,
+        foregroundColor: textColor ?? skin.onBtn,
+        minimumSize: const Size.fromHeight(56),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(21)),
+        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+      ),
+      onPressed: onPressed,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) Padding(padding: const EdgeInsets.only(right: 10), child: Icon(icon)),
+          Flexible(child: Text(label, textAlign: TextAlign.center)),
+        ],
+      ),
     ),
   );
 }
@@ -239,17 +244,19 @@ class Pills extends StatelessWidget {
             child: Semantics(
               button: true,
               selected: i == selected,
-              child: GestureDetector(
-                onTap: () => onSelected(i),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: i == selected ? skin.btn : skin.soft,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    label,
-                    style: style(13, color: i == selected ? skin.onBtn : skin.ink, weight: FontWeight.w700),
+              child: Press(
+                child: GestureDetector(
+                  onTap: () => onSelected(i),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: i == selected ? skin.btn : skin.soft,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      label,
+                      style: style(13, color: i == selected ? skin.onBtn : skin.ink, weight: FontWeight.w700),
+                    ),
                   ),
                 ),
               ),
@@ -300,48 +307,52 @@ class SongRow extends StatelessWidget {
         child: Material(
           color: fill ?? (now ? skin.soft : Colors.transparent),
           borderRadius: BorderRadius.circular(20),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(20),
-            onTap: onTap,
-            onLongPress: () => showSongOptions(context, song),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(10, 8, 4, 8),
-              child: Row(
-                children: [
-                  Cover(song.art),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          song.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: style(15, color: ink, weight: FontWeight.w700),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          song.artist,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: style(13, color: fill == null ? skin.mute : onTint),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (now)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
-                      child: Icon(Icons.equalizer_rounded, color: ink, semanticLabel: 'Now playing'),
-                    ),
-                  trailing ??
-                      IconButton(
-                        tooltip: 'Song options',
-                        icon: Icon(Icons.more_vert_rounded, color: fill == null ? skin.mute : onTint, size: 20),
-                        onPressed: () => showSongOptions(context, song),
+          child: Press(
+            child: InkWell(
+              borderRadius: BorderRadius.circular(20),
+              onTap: onTap,
+              onLongPress: () => showSongOptions(context, song),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(10, 8, 4, 8),
+                child: Row(
+                  children: [
+                    Cover(song.art),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            song.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: style(15, color: ink, weight: FontWeight.w700),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            song.artist,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: style(13, color: fill == null ? skin.mute : onTint),
+                          ),
+                        ],
                       ),
-                ],
+                    ),
+                    if (now)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        child: Icon(Icons.equalizer_rounded, color: ink, semanticLabel: 'Now playing'),
+                      ),
+                    trailing ??
+                        Press(
+                          child: IconButton(
+                            tooltip: 'Song options',
+                            icon: Icon(Icons.more_vert_rounded, color: fill == null ? skin.mute : onTint, size: 20),
+                            onPressed: () => showSongOptions(context, song),
+                          ),
+                        ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -365,66 +376,72 @@ class MiniPlayer extends StatelessWidget {
           color: skin.lav,
           borderRadius: BorderRadius.circular(22),
           clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: () => push(context, const NowPlaying()),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(10, 8, 4, 6),
-                  child: Row(
-                    children: [
-                      Cover(song.art, size: 44),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              song.title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: style(14, color: onTint, weight: FontWeight.w700),
-                            ),
-                            Text(
-                              player.error ?? song.artist,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: style(12, color: onTint),
-                            ),
-                          ],
+          child: Press(
+            child: InkWell(
+              onTap: () => push(context, const NowPlaying()),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(10, 8, 4, 6),
+                    child: Row(
+                      children: [
+                        Cover(song.art, size: 44),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                song.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: style(14, color: onTint, weight: FontWeight.w700),
+                              ),
+                              Text(
+                                player.error ?? song.artist,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: style(12, color: onTint),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                      IconButton(
-                        tooltip: player.playing ? 'Pause' : 'Play',
-                        onPressed: player.toggle,
-                        icon: Icon(
-                          player.playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                          color: onTint,
-                          size: 30,
+                        Press(
+                          child: IconButton(
+                            tooltip: player.playing ? 'Pause' : 'Play',
+                            onPressed: player.toggle,
+                            icon: Icon(
+                              player.playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                              color: onTint,
+                              size: 30,
+                            ),
+                          ),
                         ),
-                      ),
-                      IconButton(
-                        tooltip: 'Next',
-                        onPressed: player.next,
-                        icon: const Icon(Icons.skip_next_rounded, color: onTint, size: 30),
-                      ),
-                    ],
+                        Press(
+                          child: IconButton(
+                            tooltip: 'Next',
+                            onPressed: player.next,
+                            icon: const Icon(Icons.skip_next_rounded, color: onTint, size: 30),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                StreamBuilder<Duration>(
-                  stream: player.position,
-                  builder: (_, snap) {
-                    final total = player.duration.inMilliseconds;
-                    return LinearProgressIndicator(
-                      minHeight: 3,
-                      value: total == 0 ? 0 : ((snap.data?.inMilliseconds ?? 0) / total).clamp(0.0, 1.0),
-                      color: artInk,
-                      backgroundColor: artInk.withValues(alpha: .18),
-                    );
-                  },
-                ),
-              ],
+                  StreamBuilder<Duration>(
+                    stream: player.position,
+                    builder: (_, snap) {
+                      final total = player.duration.inMilliseconds;
+                      return LinearProgressIndicator(
+                        minHeight: 3,
+                        value: total == 0 ? 0 : ((snap.data?.inMilliseconds ?? 0) / total).clamp(0.0, 1.0),
+                        color: artInk,
+                        backgroundColor: artInk.withValues(alpha: .18),
+                      );
+                    },
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -470,6 +487,40 @@ class Empty extends StatelessWidget {
             ),
         ],
       ),
+    ),
+  );
+}
+
+class Press extends StatefulWidget {
+  const Press({super.key, required this.child});
+  final Widget child;
+  @override
+  State<Press> createState() => _PressState();
+}
+
+class _PressState extends State<Press> {
+  Offset? _down;
+
+  void _set(Offset? down) {
+    if (mounted && down != _down) setState(() => _down = down);
+  }
+
+  @override
+  Widget build(BuildContext context) => Listener(
+    onPointerDown: (e) => _set(e.position),
+    onPointerMove: (e) {
+      if (_down != null && (e.position - _down!).distance > kTouchSlop) _set(null);
+    },
+    onPointerUp: (_) {
+      if (_down != null) HapticFeedback.lightImpact();
+      _set(null);
+    },
+    onPointerCancel: (_) => _set(null),
+    child: AnimatedScale(
+      scale: _down == null ? 1 : .94,
+      duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 90),
+      curve: Curves.easeOut,
+      child: widget.child,
     ),
   );
 }

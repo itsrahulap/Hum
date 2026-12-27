@@ -40,22 +40,24 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
       child: Semantics(
         button: true,
         selected: on,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => _go(tab),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 24, color: color),
-              const SizedBox(height: 4),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.fade,
-                softWrap: false,
-                style: style(11, color: color, weight: on ? FontWeight.w700 : FontWeight.w500),
-              ),
-            ],
+        child: Press(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => _go(tab),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 24, color: color),
+                const SizedBox(height: 4),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.fade,
+                  softWrap: false,
+                  style: style(11, color: color, weight: on ? FontWeight.w700 : FontWeight.w500),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -101,15 +103,17 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
                     _item(1, Icons.music_note_rounded, 'Songs'),
                     Expanded(
                       child: Center(
-                        child: IconButton(
-                          tooltip: 'Save audio',
-                          onPressed: () => push(context, const SaveAudio()),
-                          style: IconButton.styleFrom(
-                            backgroundColor: skin.lime,
-                            foregroundColor: onTint,
-                            fixedSize: const Size.square(56),
+                        child: Press(
+                          child: IconButton(
+                            tooltip: 'Save audio',
+                            onPressed: () => push(context, const SaveAudio()),
+                            style: IconButton.styleFrom(
+                              backgroundColor: skin.lime,
+                              foregroundColor: onTint,
+                              fixedSize: const Size.square(56),
+                            ),
+                            icon: const Icon(Icons.download_rounded, size: 28),
                           ),
-                          icon: const Icon(Icons.download_rounded, size: 28),
                         ),
                       ),
                     ),

@@ -111,6 +111,7 @@ ThemeData themeOf(Skin s) {
     ).copyWith(primary: dark ? const Color(0xFFA9A3FF) : s.btn, surface: s.sheet, onSurface: s.ink, error: danger),
     scaffoldBackgroundColor: s.sheet,
     splashFactory: NoSplash.splashFactory,
+    tooltipTheme: const TooltipThemeData(preferBelow: false),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: onTint,

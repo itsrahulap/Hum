@@ -60,12 +60,17 @@ class _SongsState extends State<Songs> {
           subtitle: library.songs.isEmpty
               ? songCount(0)
               : '${songCount(library.songs.length)}, ${totalTime(library.songs)}',
-          action: IconButton(
-            tooltip: 'Scan phone for music',
-            onPressed: _scanning ? null : _scan,
-            icon: _scanning
-                ? SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: skin.onHero))
-                : Icon(Icons.refresh_rounded, color: skin.onHero),
+          action: Press(
+            child: IconButton(
+              tooltip: 'Scan phone for music',
+              onPressed: _scanning ? null : _scan,
+              icon: _scanning
+                  ? SizedBox.square(
+                      dimension: 22,
+                      child: CircularProgressIndicator(strokeWidth: 2.5, color: skin.onHero),
+                    )
+                  : Icon(Icons.refresh_rounded, color: skin.onHero),
+            ),
           ),
         ),
         body: library.songs.isEmpty

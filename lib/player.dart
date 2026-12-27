@@ -126,12 +126,17 @@ class Player extends ChangeNotifier {
     unawaited(audio.play());
   }
 
-  Future<void> toggleShuffle() async {
-    if (!shuffle) await audio.shuffle();
-    await audio.setShuffleModeEnabled(!shuffle);
+  Future<void> cycleMode() async {
+    if (shuffle) {
+      await audio.setShuffleModeEnabled(false);
+      return audio.setLoopMode(LoopMode.off);
+    }
+    if (repeat == LoopMode.off) return audio.setLoopMode(LoopMode.all);
+    if (repeat == LoopMode.all) return audio.setLoopMode(LoopMode.one);
+    await audio.setLoopMode(LoopMode.all);
+    await audio.shuffle();
+    await audio.setShuffleModeEnabled(true);
   }
-
-  Future<void> cycleRepeat() => audio.setLoopMode(LoopMode.values[(repeat.index + 2) % 3]);
 
   Future<void> playNext(Song s) async {
     if (queue.isEmpty) return playAll([s]);

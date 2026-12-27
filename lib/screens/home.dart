@@ -29,11 +29,13 @@ class Home extends StatelessWidget {
             child: Text(text, style: style(20, weight: FontWeight.w900)),
           ),
           if (tab != null)
-            TextButton(
-              onPressed: () => onTab(tab),
-              child: Text(
-                'All ›',
-                style: style(14, color: skin.mute, weight: FontWeight.w500),
+            Press(
+              child: TextButton(
+                onPressed: () => onTab(tab),
+                child: Text(
+                  'All ›',
+                  style: style(14, color: skin.mute, weight: FontWeight.w500),
+                ),
               ),
             ),
         ],
@@ -62,10 +64,12 @@ class Home extends StatelessWidget {
                   style: style(15, color: skin.fade, weight: FontWeight.w500),
                 ),
               ),
-              IconButton(
-                tooltip: 'Settings',
-                onPressed: () => push(context, const Settings()),
-                icon: Icon(Icons.settings_rounded, color: skin.onHero),
+              Press(
+                child: IconButton(
+                  tooltip: 'Settings',
+                  onPressed: () => push(context, const Settings()),
+                  icon: Icon(Icons.settings_rounded, color: skin.onHero),
+                ),
               ),
             ],
           ),
@@ -79,42 +83,48 @@ class Home extends StatelessWidget {
               Expanded(
                 child: Semantics(
                   button: true,
-                  child: GestureDetector(
-                    onTap: () => onTab(3),
-                    child: Container(
-                      height: 48,
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      decoration: BoxDecoration(color: skin.glass, borderRadius: BorderRadius.circular(18)),
-                      child: Row(
-                        children: [
-                          Icon(Icons.search_rounded, color: skin.fade, size: 22),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              library.songs.isEmpty ? 'Search your music' : 'Search ${songCount(library.songs.length)}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: style(14, color: skin.fade),
+                  child: Press(
+                    child: GestureDetector(
+                      onTap: () => onTab(3),
+                      child: Container(
+                        height: 48,
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        decoration: BoxDecoration(color: skin.glass, borderRadius: BorderRadius.circular(18)),
+                        child: Row(
+                          children: [
+                            Icon(Icons.search_rounded, color: skin.fade, size: 22),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                library.songs.isEmpty
+                                    ? 'Search your music'
+                                    : 'Search ${songCount(library.songs.length)}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: style(14, color: skin.fade),
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
               const SizedBox(width: 10),
-              FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  backgroundColor: skin.lime,
-                  foregroundColor: onTint,
-                  minimumSize: const Size(88, 48),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-                  textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+              Press(
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: skin.lime,
+                    foregroundColor: onTint,
+                    minimumSize: const Size(88, 48),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                    textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                  ),
+                  onPressed: () => _mix(context),
+                  icon: const Icon(Icons.shuffle_rounded, size: 22),
+                  label: const Text('Mix'),
                 ),
-                onPressed: () => _mix(context),
-                icon: const Icon(Icons.shuffle_rounded, size: 22),
-                label: const Text('Mix'),
               ),
             ],
           ),

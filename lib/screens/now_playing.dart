@@ -46,8 +46,8 @@ class NowPlaying extends StatelessWidget {
                         )
                       else ...[
                         Expanded(child: _Dial(accent: accent)),
-                        _title(song, accent),
-                        _controls(accent, light ? onTint : skin.onBtn),
+                        _title(song),
+                        _controls(song, accent, light ? onTint : skin.onBtn),
                         _upNext(context),
                       ],
                     ],
@@ -65,10 +65,12 @@ class NowPlaying extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
     child: Row(
       children: [
-        IconButton(
-          tooltip: 'Close',
-          onPressed: () => Navigator.pop(context),
-          icon: Icon(Icons.keyboard_arrow_down_rounded, color: skin.onHero, size: 30),
+        Press(
+          child: IconButton(
+            tooltip: 'Close',
+            onPressed: () => Navigator.pop(context),
+            icon: Icon(Icons.keyboard_arrow_down_rounded, color: skin.onHero, size: 30),
+          ),
         ),
         Expanded(
           child: Text(
@@ -82,84 +84,89 @@ class NowPlaying extends StatelessWidget {
         if (song == null)
           const SizedBox(width: 48)
         else
-          IconButton(
-            tooltip: 'Song options',
-            onPressed: () => showSongOptions(context, song),
-            icon: Icon(Icons.more_vert_rounded, color: skin.onHero),
+          Press(
+            child: IconButton(
+              tooltip: 'Song options',
+              onPressed: () => showSongOptions(context, song),
+              icon: Icon(Icons.more_vert_rounded, color: skin.onHero),
+            ),
           ),
       ],
     ),
   );
 
-  Widget _title(Song song, Color accent) => Padding(
-    padding: const EdgeInsets.fromLTRB(32, 16, 20, 0),
-    child: Row(
+  Widget _title(Song song) => Padding(
+    padding: const EdgeInsets.fromLTRB(32, 16, 32, 0),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                song.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: style(28, color: skin.onHero, weight: FontWeight.w900),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                player.error ?? song.artist,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: style(16, color: skin.fade),
-              ),
-            ],
-          ),
+        Text(
+          song.title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: style(28, color: skin.onHero, weight: FontWeight.w900),
         ),
-        IconButton(
-          tooltip: song.liked ? 'Unlike' : 'Like',
-          onPressed: () => library.toggleLike(song),
-          icon: Icon(song.liked ? Icons.favorite_rounded : Icons.favorite_border_rounded, color: accent, size: 28),
+        const SizedBox(height: 4),
+        Text(
+          player.error ?? song.artist,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: style(16, color: skin.fade),
         ),
       ],
     ),
   );
 
-  Widget _controls(Color accent, Color onAccent) => Padding(
+  Widget _mode(Color accent) {
+    final (icon, label) = player.shuffle
+        ? (Icons.shuffle_rounded, 'Shuffle')
+        : switch (player.repeat) {
+            LoopMode.off => (Icons.repeat_rounded, 'Repeat off'),
+            LoopMode.all => (Icons.repeat_rounded, 'Repeat all'),
+            LoopMode.one => (Icons.repeat_one_rounded, 'Repeat one'),
+          };
+    return Press(
+      child: IconButton(
+        tooltip: label,
+        onPressed: player.cycleMode,
+        icon: Icon(icon, color: player.shuffle || player.repeat != LoopMode.off ? accent : skin.fade, size: 28),
+      ),
+    );
+  }
+
+  Widget _controls(Song song, Color accent, Color onAccent) => Padding(
     padding: const EdgeInsets.fromLTRB(20, 24, 20, 28),
     child: Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        IconButton(
-          tooltip: player.shuffle ? 'Shuffle on' : 'Shuffle off',
-          onPressed: player.toggleShuffle,
-          icon: Icon(Icons.shuffle_rounded, color: player.shuffle ? accent : skin.fade),
+        _mode(accent),
+        Press(
+          child: IconButton(
+            tooltip: 'Previous',
+            onPressed: player.previous,
+            icon: Icon(Icons.skip_previous_rounded, color: skin.onHero, size: 40),
+          ),
         ),
-        IconButton(
-          tooltip: 'Previous',
-          onPressed: player.previous,
-          icon: Icon(Icons.skip_previous_rounded, color: skin.onHero, size: 40),
+        Press(
+          child: IconButton(
+            tooltip: player.playing ? 'Pause' : 'Play',
+            style: IconButton.styleFrom(backgroundColor: accent, fixedSize: const Size.square(80)),
+            onPressed: player.toggle,
+            icon: Icon(player.playing ? Icons.pause_rounded : Icons.play_arrow_rounded, color: onAccent, size: 42),
+          ),
         ),
-        IconButton(
-          tooltip: player.playing ? 'Pause' : 'Play',
-          style: IconButton.styleFrom(backgroundColor: accent, fixedSize: const Size.square(80)),
-          onPressed: player.toggle,
-          icon: Icon(player.playing ? Icons.pause_rounded : Icons.play_arrow_rounded, color: onAccent, size: 42),
+        Press(
+          child: IconButton(
+            tooltip: 'Next',
+            onPressed: player.next,
+            icon: Icon(Icons.skip_next_rounded, color: skin.onHero, size: 40),
+          ),
         ),
-        IconButton(
-          tooltip: 'Next',
-          onPressed: player.next,
-          icon: Icon(Icons.skip_next_rounded, color: skin.onHero, size: 40),
-        ),
-        IconButton(
-          tooltip: switch (player.repeat) {
-            LoopMode.off => 'Repeat off',
-            LoopMode.all => 'Repeat all',
-            LoopMode.one => 'Repeat one',
-          },
-          onPressed: player.cycleRepeat,
-          icon: Icon(
-            player.repeat == LoopMode.one ? Icons.repeat_one_rounded : Icons.repeat_rounded,
-            color: player.repeat == LoopMode.off ? skin.fade : accent,
+        Press(
+          child: IconButton(
+            tooltip: song.liked ? 'Unlike' : 'Like',
+            onPressed: () => library.toggleLike(song),
+            icon: Icon(song.liked ? Icons.favorite_rounded : Icons.favorite_border_rounded, color: accent, size: 28),
           ),
         ),
       ],
@@ -173,66 +180,68 @@ class NowPlaying extends StatelessWidget {
     return Semantics(
       button: true,
       label: 'Open queue',
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: open,
-        onVerticalDragEnd: (d) {
-          if ((d.primaryVelocity ?? 0) < 0) open();
-        },
-        child: Container(
-          decoration: BoxDecoration(
-            color: skin.sheet,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(34)),
-          ),
-          child: SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 12, 24, 14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Center(child: Grabber()),
-                  const SizedBox(height: 14),
-                  Text('Up next', style: style(17, weight: FontWeight.w900)),
-                  const SizedBox(height: 10),
-                  Container(
-                    padding: const EdgeInsets.fromLTRB(10, 8, 14, 8),
-                    decoration: BoxDecoration(color: skin.soft, borderRadius: BorderRadius.circular(20)),
-                    child: Row(
-                      children: [
-                        if (next != null) ...[Cover(next.art), const SizedBox(width: 14)],
-                        Expanded(
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(minHeight: 46),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  next?.title ?? 'Nothing else queued',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: style(15, weight: FontWeight.w700),
-                                ),
-                                if (next != null)
-                                  Padding(
-                                    padding: const EdgeInsets.only(top: 3),
-                                    child: Text(
-                                      next.artist,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: style(13, color: skin.mute),
-                                    ),
+      child: Press(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: open,
+          onVerticalDragEnd: (d) {
+            if ((d.primaryVelocity ?? 0) < 0) open();
+          },
+          child: Container(
+            decoration: BoxDecoration(
+              color: skin.sheet,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(34)),
+            ),
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 12, 24, 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Center(child: Grabber()),
+                    const SizedBox(height: 14),
+                    Text('Up next', style: style(17, weight: FontWeight.w900)),
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(10, 8, 14, 8),
+                      decoration: BoxDecoration(color: skin.soft, borderRadius: BorderRadius.circular(20)),
+                      child: Row(
+                        children: [
+                          if (next != null) ...[Cover(next.art), const SizedBox(width: 14)],
+                          Expanded(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(minHeight: 46),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    next?.title ?? 'Nothing else queued',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: style(15, weight: FontWeight.w700),
                                   ),
-                              ],
+                                  if (next != null)
+                                    Padding(
+                                      padding: const EdgeInsets.only(top: 3),
+                                      child: Text(
+                                        next.artist,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: style(13, color: skin.mute),
+                                      ),
+                                    ),
+                                ],
+                              ),
                             ),
                           ),
-                        ),
-                        Icon(Icons.queue_music_rounded, color: skin.mute),
-                      ],
+                          Icon(Icons.queue_music_rounded, color: skin.mute),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

@@ -43,35 +43,37 @@ Widget _row({
 }) => Semantics(
   button: true,
   selected: selected,
-  child: GestureDetector(
-    behavior: HitTestBehavior.opaque,
-    onTap: onTap,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 10),
-      child: Row(
-        children: [
-          leading,
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: style(15, color: color, weight: subtitle == null ? FontWeight.w500 : FontWeight.w700),
-                ),
-                if (subtitle != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 3),
-                    child: Text(subtitle, style: style(13, color: skin.mute)),
+  child: Press(
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 10),
+        child: Row(
+          children: [
+            leading,
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: style(15, color: color, weight: subtitle == null ? FontWeight.w500 : FontWeight.w700),
                   ),
-              ],
+                  if (subtitle != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 3),
+                      child: Text(subtitle, style: style(13, color: skin.mute)),
+                    ),
+                ],
+              ),
             ),
-          ),
-          ?trailing,
-        ],
+            ?trailing,
+          ],
+        ),
       ),
     ),
   ),
@@ -124,10 +126,12 @@ void showSongOptions(BuildContext context, Song song) {
                     ],
                   ),
                 ),
-                IconButton(
-                  tooltip: song.liked ? 'Unlike' : 'Like',
-                  onPressed: () => library.toggleLike(song),
-                  icon: Icon(song.liked ? Icons.favorite_rounded : Icons.favorite_border_rounded, color: skin.ink),
+                Press(
+                  child: IconButton(
+                    tooltip: song.liked ? 'Unlike' : 'Like',
+                    onPressed: () => library.toggleLike(song),
+                    icon: Icon(song.liked ? Icons.favorite_rounded : Icons.favorite_border_rounded, color: skin.ink),
+                  ),
                 ),
               ],
             ),
@@ -165,10 +169,14 @@ Future<void> _delete(BuildContext context, Song song) async {
       title: const Text('Delete from phone?'),
       content: Text('“${song.title}” will be permanently deleted.'),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(dialog), child: const Text('Cancel')),
-        TextButton(
-          onPressed: () => Navigator.pop(dialog, true),
-          child: const Text('Delete', style: TextStyle(color: danger)),
+        Press(
+          child: TextButton(onPressed: () => Navigator.pop(dialog), child: const Text('Cancel')),
+        ),
+        Press(
+          child: TextButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: const Text('Delete', style: TextStyle(color: danger)),
+          ),
         ),
       ],
     ),
@@ -240,8 +248,12 @@ class _FieldsDialogState extends State<_FieldsDialog> {
       ],
     ),
     actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-      TextButton(onPressed: _done, child: const Text('Save')),
+      Press(
+        child: TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+      ),
+      Press(
+        child: TextButton(onPressed: _done, child: const Text('Save')),
+      ),
     ],
   );
 }
@@ -319,18 +331,20 @@ class _SleepTimerState extends State<_SleepTimer> {
     child: Semantics(
       button: true,
       selected: choice == value,
-      child: GestureDetector(
-        onTap: () => setState(() => choice = value),
-        child: Container(
-          height: 58,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: choice == value ? skin.lime : skin.soft,
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Text(
-            label,
-            style: style(15, color: choice == value ? onTint : skin.ink, weight: FontWeight.w700),
+      child: Press(
+        child: GestureDetector(
+          onTap: () => setState(() => choice = value),
+          child: Container(
+            height: 58,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: choice == value ? skin.lime : skin.soft,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text(
+              label,
+              style: style(15, color: choice == value ? onTint : skin.ink, weight: FontWeight.w700),
+            ),
           ),
         ),
       ),

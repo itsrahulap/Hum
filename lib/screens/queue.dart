@@ -50,17 +50,21 @@ class _QueueScreenState extends State<QueueScreen> {
           foregroundColor: skin.ink,
           scrolledUnderElevation: 0,
           titleSpacing: 0,
-          leading: IconButton(
-            tooltip: 'Close',
-            onPressed: () => Navigator.pop(context),
-            icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 30),
+          leading: Press(
+            child: IconButton(
+              tooltip: 'Close',
+              onPressed: () => Navigator.pop(context),
+              icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 30),
+            ),
           ),
           title: Text('Queue', style: style(22, weight: FontWeight.w900)),
           actions: [
             if (upcoming.isNotEmpty)
-              TextButton(
-                onPressed: player.clearUpcoming,
-                child: Text('Clear', style: style(14, weight: FontWeight.w700)),
+              Press(
+                child: TextButton(
+                  onPressed: player.clearUpcoming,
+                  child: Text('Clear', style: style(14, weight: FontWeight.w700)),
+                ),
               ),
             const SizedBox(width: 12),
           ],
