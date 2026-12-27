@@ -31,53 +31,21 @@ The APK is written to `build/app/outputs/flutter-apk/app-release.apk`.
 
 ## Signing
 
-Release builds use your key when `android/key.properties` exists, and the debug key otherwise. Do not distribute a debug-signed APK.
+Do not commit a keystore. Git ignores `android/key.properties` and keystore files.
 
-Create a keystore once, outside the project. Use letters and digits in the password, and give the key the same password as the store:
+Local release builds use your key when `android/key.properties` exists (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`), and the debug key otherwise. If you publish your own fork, change the `applicationId`.
 
-```sh
-keytool -genkeypair -v -keystore ~/hum-release.jks -alias hum -keyalg RSA -keysize 4096 -validity 10000
-```
-
-Back up the file and password. If you lose either, you cannot update installed copies of the app.
-
-For local release builds, create `android/key.properties`:
-
-```properties
-storeFile=/absolute/path/to/hum-release.jks
-storePassword=your-password
-keyAlias=hum
-keyPassword=your-password
-```
-
-Git ignores this file and keystores. If you publish your own fork, change the `applicationId`.
-
-## Automation
-
-| Workflow | Runs on | Does |
-|---|---|---|
-| `ci.yml` | pushes to `main`, pull requests | format check, analyze, test, debug APK (kept 7 days) |
-| `release.yml` | tags starting with `v` | the same checks, a signed APK and a GitHub release with its SHA-256 |
-
-The release workflow needs four repository secrets. With the [GitHub CLI](https://cli.github.com):
+The workflow reads one repository secret, `ANDROID_KEYSTORE_BASE64`: a keystore with password `android` and key alias `androiddebugkey`. Create it once and back it up:
 
 ```sh
-base64 -i ~/hum-release.jks | gh secret set KEYSTORE_BASE64
-gh secret set STORE_PASSWORD
-gh secret set KEY_ALIAS --body hum
-gh secret set KEY_PASSWORD
+keytool -genkeypair -keystore ~/hum-release.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 4096 -validity 10000 -dname CN=Hum
+base64 -i ~/hum-release.keystore | gh secret set ANDROID_KEYSTORE_BASE64
 ```
 
-## Publishing a release
+Because the password is fixed, anyone who gets the file can sign as you, so keep it private. Without the secret, the build still works but signs with a temporary key that changes every run, so people must uninstall before updating.
 
-1. In `pubspec.yaml`, set the new `version` and raise the number after `+`. Android rejects an update whose number is not higher.
-2. Add a `## x.y.z - date` section to `CHANGELOG.md`. It becomes the release notes.
-3. Merge to `main` and wait for CI to pass.
-4. Tag that commit and push the tag:
+## Releases
 
-```sh
-git tag v1.0.0
-git push origin v1.0.0
-```
+`.github/workflows/ci.yml` builds an APK for each processor type on every pull request. Every push to `main` also publishes them as a GitHub release.
 
-If the workflow fails, no release is published. Fix the cause, then delete the tag and create it again.
+The version is the first two numbers of `version` in `pubspec.yaml` followed by the workflow run number, for example `1.0.7`.

@@ -36,11 +36,9 @@
 
 ## Install
 
-1. Download the APK from the [latest release](../../releases/latest) on your phone.
+1. Download the `arm64-v8a` APK from the [latest release](../../releases/latest) on your phone. Older 32-bit phones need `armeabi-v7a`.
 2. Open it and allow installs from that source when Android asks.
 3. Start Hum and tap **Find music on this phone**.
-
-To check the download, compare its SHA-256 with the `.sha256` file in the same release.
 
 A build signed with a different key, such as one you built yourself, cannot update the released app. You have to uninstall first, which removes your playlists and likes.
 
