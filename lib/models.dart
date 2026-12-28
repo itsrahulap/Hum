@@ -7,6 +7,9 @@ class Song {
     required this.added,
     this.saved = false,
     this.liked = false,
+    this.folder = '',
+    this.plays = 0,
+    this.lastPlayed,
   });
 
   factory Song.fromJson(Map<String, dynamic> json) => Song(
@@ -17,6 +20,9 @@ class Song {
     added: DateTime.parse(json['added'] as String),
     saved: json['saved'] as bool,
     liked: json['liked'] as bool,
+    folder: json['folder'] as String? ?? '',
+    plays: json['plays'] as int? ?? 0,
+    lastPlayed: DateTime.tryParse(json['lastPlayed'] as String? ?? ''),
   );
 
   final String uri;
@@ -26,6 +32,9 @@ class Song {
   final DateTime added;
   final bool saved;
   bool liked;
+  String folder;
+  int plays;
+  DateTime? lastPlayed;
 
   String get id => uri;
   int get art => artOf(uri);
@@ -39,6 +48,9 @@ class Song {
     'added': added.toIso8601String(),
     'saved': saved,
     'liked': liked,
+    'folder': folder,
+    'plays': plays,
+    'lastPlayed': ?lastPlayed?.toIso8601String(),
   };
 }
 
@@ -64,6 +76,8 @@ String clock(Duration d) {
   final s = (d.inSeconds % 60).toString().padLeft(2, '0');
   return d.inHours > 0 ? '${d.inHours}:${(d.inMinutes % 60).toString().padLeft(2, '0')}:$s' : '${d.inMinutes}:$s';
 }
+
+String folderName(String folder) => folder.split('/').where((part) => part.isNotEmpty).lastOrNull ?? 'Phone storage';
 
 String songCount(int n) => n == 1 ? '1 song' : '$n songs';
 

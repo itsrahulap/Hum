@@ -104,7 +104,7 @@ void showSongOptions(BuildContext context, Song song) {
             padding: const EdgeInsets.fromLTRB(30, 0, 18, 12),
             child: Row(
               children: [
-                Cover(song.art),
+                Cover(song.art, uri: song.uri),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(
@@ -142,14 +142,14 @@ void showSongOptions(BuildContext context, Song song) {
             player.playNext(song);
             toast(host, 'Playing next');
           }),
-          item(context, Icons.playlist_add_rounded, 'Add to playlist', () => showAddToPlaylist(host, song)),
+          item(context, Icons.playlist_add_rounded, 'Add to playlist', () => showAddToPlaylist(host, [song])),
           item(context, Icons.add_rounded, 'Add to queue', () {
             player.addToQueue(song);
             toast(host, 'Added to queue');
           }),
           item(context, Icons.edit_rounded, 'Edit name and artist', () => _edit(host, song)),
           item(context, Icons.nightlight_round, 'Sleep timer', () => showSleepTimer(host)),
-          item(context, Icons.delete_rounded, 'Delete from phone', () => _delete(host, song), color: danger),
+          item(context, Icons.delete_rounded, 'Delete from phone', () => deleteSongs(host, [song]), color: danger),
           const SizedBox(height: 8),
         ],
       ),
@@ -159,15 +159,39 @@ void showSongOptions(BuildContext context, Song song) {
 
 Future<void> _edit(BuildContext context, Song song) async {
   final values = await _askFields(context, 'Edit song', [('Name', song.title), ('Artist', song.artist)]);
-  if (values != null) await library.editSong(song, title: values[0], artist: values[1]);
+  if (values == null) return;
+  await library.editSong(song, title: values[0], artist: values[1]);
+  final current = player.current?.id == song.id;
+  final wasPlaying = current && player.playing;
+  var at = Duration.zero;
+  if (current) {
+    if (wasPlaying) await player.toggle();
+    at = player.audio.position;
+  }
+  var outcome = 'failed';
+  try {
+    outcome = await writeTags(song.uri, title: values[0], artist: values[1] == 'Unknown artist' ? null : values[1]);
+  } catch (e) {
+    debugPrint('tags not written: $e');
+  }
+  if (current && player.current?.id == song.id) {
+    await player.playAll(List.of(player.queue), start: player.index, at: at, from: player.from, play: wasPlaying);
+  }
+  if (!context.mounted) return;
+  toast(context, switch (outcome) {
+    'ok' => 'Saved in the song file too.',
+    'unsupported' => 'Only Hum’s name changed. Files can be updated for MP3 and M4A only.',
+    _ => 'Couldn’t change the file. Only Hum’s name changed.',
+  });
 }
 
-Future<void> _delete(BuildContext context, Song song) async {
+Future<bool> deleteSongs(BuildContext context, List<Song> chosen) async {
+  final one = chosen.length == 1;
   final yes = await showDialog<bool>(
     context: context,
     builder: (dialog) => AlertDialog(
       title: const Text('Delete from phone?'),
-      content: Text('“${song.title}” will be permanently deleted.'),
+      content: Text('${one ? '“${chosen.single.title}”' : songCount(chosen.length)} will be permanently deleted.'),
       actions: [
         Press(
           child: TextButton(onPressed: () => Navigator.pop(dialog), child: const Text('Cancel')),
@@ -181,19 +205,22 @@ Future<void> _delete(BuildContext context, Song song) async {
       ],
     ),
   );
-  if (yes != true) return;
-  var deleted = false;
+  if (yes != true) return false;
+  var deleted = <String>[];
   try {
-    deleted = await deleteFromPhone(song.uri);
+    deleted = await deleteFromPhone([for (final s in chosen) s.uri]);
   } catch (e) {
     debugPrint('delete failed: $e');
   }
-  if (deleted) {
-    await player.forget(song);
-    await library.removeSong(song);
-  } else if (context.mounted) {
-    toast(context, 'Couldn’t delete this song.');
+  final gone = chosen.where((s) => deleted.contains(s.uri)).toList();
+  for (final s in gone) {
+    await player.forget(s);
   }
+  if (gone.isNotEmpty) await library.removeSongs(gone);
+  if (gone.length < chosen.length && context.mounted) {
+    toast(context, one ? 'Couldn’t delete this song.' : 'Deleted ${gone.length} of ${songCount(chosen.length)}.');
+  }
+  return gone.isNotEmpty;
 }
 
 Future<List<String>?> _askFields(BuildContext context, String title, List<(String, String)> fields) =>
@@ -258,7 +285,8 @@ class _FieldsDialogState extends State<_FieldsDialog> {
   );
 }
 
-void showAddToPlaylist(BuildContext context, Song song) {
+void showAddToPlaylist(BuildContext context, List<Song> songs) {
+  bool has(Playlist p) => songs.every((s) => p.songIds.contains(s.id));
   _sheet(
     context,
     ListenableBuilder(
@@ -281,7 +309,7 @@ void showAddToPlaylist(BuildContext context, Song song) {
             onTap: () async {
               final name = await askName(context, title: 'New playlist');
               if (name == null) return;
-              await library.addToPlaylist(await library.createPlaylist(name), [song]);
+              await library.addToPlaylist(await library.createPlaylist(name), songs);
             },
           ),
           for (final p in library.playlists)
@@ -289,24 +317,54 @@ void showAddToPlaylist(BuildContext context, Song song) {
               leading: Cover(p.art),
               title: p.name,
               subtitle: songCount(library.songsOf(p).length),
-              selected: p.songIds.contains(song.id),
+              selected: has(p),
               trailing: Container(
                 width: 26,
                 height: 26,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: p.songIds.contains(song.id) ? skin.btn : null,
-                  border: p.songIds.contains(song.id) ? null : Border.all(color: skin.mute, width: 2),
+                  color: has(p) ? skin.btn : null,
+                  border: has(p) ? null : Border.all(color: skin.mute, width: 2),
                 ),
-                child: p.songIds.contains(song.id) ? Icon(Icons.check_rounded, size: 18, color: skin.onBtn) : null,
+                child: has(p) ? Icon(Icons.check_rounded, size: 18, color: skin.onBtn) : null,
               ),
-              onTap: () =>
-                  p.songIds.contains(song.id) ? library.removeFromPlaylist(p, song) : library.addToPlaylist(p, [song]),
+              onTap: () => has(p) ? library.removeFromPlaylist(p, songs) : library.addToPlaylist(p, songs),
             ),
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
             child: PrimaryButton('Done', onPressed: () => Navigator.pop(context)),
           ),
+        ],
+      ),
+    ),
+  );
+}
+
+const speeds = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
+
+String speedLabel(double speed) => '${speed == speed.roundToDouble() ? speed.round() : speed}x';
+
+void showSpeed(BuildContext context) {
+  _sheet(
+    context,
+    Builder(
+      builder: (context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Text('Playback speed', style: style(20, weight: FontWeight.w900)),
+          ),
+          const SizedBox(height: 16),
+          Pills(
+            [for (final s in speeds) speedLabel(s)],
+            selected: speeds.indexOf(library.speed),
+            onSelected: (i) {
+              player.setSpeed(speeds[i]);
+              Navigator.pop(context);
+            },
+          ),
+          const SizedBox(height: 24),
         ],
       ),
     ),

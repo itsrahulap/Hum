@@ -51,6 +51,10 @@ kotlin {
     }
 }
 
+dependencies {
+    implementation("io.github.kyant0:taglib:1.0.5")
+}
+
 flutter {
     source = "../.."
 }

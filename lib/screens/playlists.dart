@@ -1,3 +1,4 @@
+import 'package:just_audio/just_audio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/semantics.dart';
 
@@ -6,11 +7,36 @@ import '../models.dart';
 import '../player.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'selection.dart';
 import 'sheets.dart';
 
+enum Smart {
+  liked('Liked', Icons.favorite_rounded, 'No liked songs', 'Tap the heart on a song and it lands here.'),
+  recent('Recently played', Icons.history_rounded, 'Nothing played yet', 'Songs you listen to show up here.'),
+  most('Most played', Icons.trending_up_rounded, 'Nothing played yet', 'Your most heard songs show up here.');
+
+  const Smart(this.title, this.icon, this.emptyTitle, this.emptyMessage);
+  final String title, emptyTitle, emptyMessage;
+  final IconData icon;
+
+  List<Song> get songs => switch (this) {
+    liked => library.liked,
+    recent => library.recentlyPlayed,
+    most => library.mostPlayed,
+  };
+}
+
 class PlaylistTile extends StatelessWidget {
-  const PlaylistTile(this.playlist, {super.key, required this.size, required this.count, required this.onTap});
+  const PlaylistTile(
+    this.playlist, {
+    super.key,
+    this.smart = Smart.liked,
+    required this.size,
+    required this.count,
+    required this.onTap,
+  });
   final Playlist? playlist;
+  final Smart smart;
   final double size;
   final int count;
   final VoidCallback onTap;
@@ -24,14 +50,16 @@ class PlaylistTile extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            playlist == null ? _LikedCover(size: size, radius: 26) : Cover(playlist!.art, size: size, radius: 26),
+            playlist == null
+                ? _SmartCover(smart.icon, size: size, radius: 26)
+                : Cover(playlist!.art, size: size, radius: 26),
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 10, 4, 0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    playlist?.name ?? 'Liked',
+                    playlist?.name ?? smart.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: style(15, weight: FontWeight.w700),
@@ -89,11 +117,14 @@ class Playlists extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: library,
+    listenable: Listenable.merge([library, library.playCount]),
     builder: (context, _) {
-      final lists = <Playlist?>[null, ...library.playlists];
+      final lists = <(Playlist?, Smart)>[
+        for (final smart in Smart.values) (null, smart),
+        for (final p in library.playlists) (p, Smart.liked),
+      ];
       return HeroScaffold(
-        header: Header('Playlists', subtitle: lists.length == 1 ? '1 playlist' : '${lists.length} playlists'),
+        header: Header('Playlists', subtitle: '${lists.length} playlists'),
         body: LayoutBuilder(
           builder: (context, box) {
             final size = (box.maxWidth - 64) / 2;
@@ -108,12 +139,13 @@ class Playlists extends StatelessWidget {
               itemCount: lists.length + 1,
               itemBuilder: (context, i) {
                 if (i == 0) return _newTile(context, size);
-                final p = lists[i - 1];
+                final (p, smart) = lists[i - 1];
                 return PlaylistTile(
                   p,
                   size: size,
-                  count: p == null ? library.liked.length : library.songsOf(p).length,
-                  onTap: () => push(context, PlaylistPage(p)),
+                  smart: smart,
+                  count: p == null ? smart.songs.length : library.songsOf(p).length,
+                  onTap: () => push(context, PlaylistPage(p, smart: smart)),
                 );
               },
             );
@@ -125,10 +157,16 @@ class Playlists extends StatelessWidget {
 }
 
 class PlaylistPage extends StatelessWidget {
-  const PlaylistPage(this.playlist, {super.key});
+  const PlaylistPage(this.playlist, {super.key, this.smart = Smart.liked});
   final Playlist? playlist;
+  final Smart smart;
 
-  String get _name => playlist?.name ?? 'Liked';
+  String get _name => playlist?.name ?? smart.title;
+  String? get _removeLabel => playlist != null
+      ? 'Remove from playlist'
+      : smart == Smart.liked
+      ? 'Remove from Liked'
+      : null;
 
   Future<void> _rename(BuildContext context, Playlist p) async {
     final name = await askName(context, title: 'Rename playlist', initial: p.name);
@@ -159,25 +197,32 @@ class PlaylistPage extends StatelessWidget {
     await library.deletePlaylist(p);
   }
 
-  void _remove(Song song) {
+  void _remove(List<Song> gone) {
     final p = playlist;
     if (p == null) {
-      library.toggleLike(song);
+      library.like(gone);
     } else {
-      library.removeFromPlaylist(p, song);
+      library.removeFromPlaylist(p, gone);
     }
   }
 
   void _move(Playlist p, List<Song> songs, int from, int to) =>
       library.movePlaylistSong(p, p.songIds.indexOf(songs[from].id), p.songIds.indexOf(songs[to].id));
 
-  Widget _row(List<Song> songs, int i) {
+  Widget _row(List<Song> songs, int i, Selection selection) {
     final song = songs[i];
-    final label = playlist == null ? 'Remove from Liked' : 'Remove from playlist';
+    final label = _removeLabel;
+    final row = SongRow(
+      song,
+      selection: selection,
+      onTap: () => player.playAll(songs, start: i, from: _name),
+      handle: playlist == null ? null : DragHandle(i),
+    );
+    if (label == null) return KeyedSubtree(key: ValueKey(song.id), child: row);
     return Dismissible(
       key: ValueKey(song.id),
-      direction: DismissDirection.endToStart,
-      onDismissed: (_) => _remove(song),
+      direction: selection.active ? DismissDirection.none : DismissDirection.endToStart,
+      onDismissed: (_) => _remove([song]),
       background: Container(
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
         padding: const EdgeInsets.only(right: 20),
@@ -186,15 +231,38 @@ class PlaylistPage extends StatelessWidget {
         child: Icon(Icons.delete_outline_rounded, color: Colors.white, semanticLabel: label),
       ),
       child: Semantics(
-        customSemanticsActions: {CustomSemanticsAction(label: label): () => _remove(song)},
-        child: SongRow(
-          song,
-          onTap: () => player.playAll(songs, start: i, from: _name),
-          trailing: playlist == null ? null : DragHandle(i),
-        ),
+        customSemanticsActions: {
+          CustomSemanticsAction(label: label): () => _remove([song]),
+        },
+        child: row,
       ),
     );
   }
+
+  Widget _repeat() => ListenableBuilder(
+    listenable: player,
+    builder: (_, _) {
+      final mode = player.repeat;
+      final on = mode != LoopMode.off;
+      return Press(
+        child: IconButton(
+          tooltip: switch (mode) {
+            LoopMode.off => 'Repeat off',
+            LoopMode.all => 'Repeat all',
+            LoopMode.one => 'Repeat one',
+          },
+          onPressed: player.cycleRepeat,
+          style: IconButton.styleFrom(
+            backgroundColor: on ? skin.btn : Colors.white,
+            foregroundColor: on ? skin.onBtn : onTint,
+            fixedSize: const Size.square(52),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          ),
+          icon: Icon(mode == LoopMode.one ? Icons.repeat_one_rounded : Icons.repeat_rounded),
+        ),
+      );
+    },
+  );
 
   Widget _header(BuildContext context, List<Song> songs) {
     final p = playlist;
@@ -254,7 +322,7 @@ class PlaylistPage extends StatelessWidget {
           const SizedBox(height: 8),
           Row(
             children: [
-              p == null ? const _LikedCover(size: 132, radius: 30) : Cover(p.art, size: 132, radius: 30),
+              p == null ? _SmartCover(smart.icon, size: 132, radius: 30) : Cover(p.art, size: 132, radius: 30),
               const SizedBox(width: 18),
               Expanded(
                 child: Column(
@@ -294,6 +362,8 @@ class PlaylistPage extends StatelessWidget {
                 onTint,
                 songs.isEmpty ? null : () => player.shuffleAll(songs, from: _name),
               ),
+              const SizedBox(width: 10),
+              _repeat(),
             ],
           ),
         ],
@@ -302,20 +372,24 @@ class PlaylistPage extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: library,
+  Widget build(BuildContext context) => Selecting(builder: (context, selection) => _page(selection));
+
+  Widget _page(Selection selection) => ListenableBuilder(
+    listenable: Listenable.merge([library, library.playCount]),
     builder: (context, _) {
       final p = playlist;
-      final songs = p == null ? library.liked : library.songsOf(p);
+      final songs = p == null ? smart.songs : library.songsOf(p);
       final art = p?.art ?? 3;
       const padding = EdgeInsets.only(top: 22, bottom: 12);
       return HeroScaffold(
         color: art == 0 ? skin.cream : skin.lav,
         header: _header(context, songs),
-        bottom: MiniPlayer(),
+        bottom: selection.active
+            ? SelectionBar(selection, songs, removeLabel: _removeLabel, onRemove: _removeLabel == null ? null : _remove)
+            : MiniPlayer(),
         body: songs.isEmpty
             ? p == null
-                  ? const Empty(Icons.favorite_rounded, 'No liked songs', 'Tap the heart on a song and it lands here.')
+                  ? Empty(smart.icon, smart.emptyTitle, smart.emptyMessage)
                   : Empty(
                       Icons.queue_music_rounded,
                       'This playlist is empty',
@@ -324,7 +398,11 @@ class PlaylistPage extends StatelessWidget {
                       onAction: () => push(context, AddSongs(p)),
                     )
             : p == null
-            ? ListView.builder(padding: padding, itemCount: songs.length, itemBuilder: (_, i) => _row(songs, i))
+            ? ListView.builder(
+                padding: padding,
+                itemCount: songs.length,
+                itemBuilder: (_, i) => _row(songs, i, selection),
+              )
             : ReorderableListView.builder(
                 padding: padding,
                 buildDefaultDragHandles: false,
@@ -332,7 +410,7 @@ class PlaylistPage extends StatelessWidget {
                     Material(color: skin.sheet, borderRadius: BorderRadius.circular(20), child: child),
                 itemCount: songs.length,
                 onReorderItem: (from, to) => _move(p, songs, from, to),
-                itemBuilder: (_, i) => _row(songs, i),
+                itemBuilder: (_, i) => _row(songs, i, selection),
               ),
       );
     },
@@ -359,7 +437,7 @@ class _AddSongsState extends State<AddSongs> {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: library,
     builder: (context, _) {
-      final songs = recentFirst(library.songs.where((s) => !widget.playlist.songIds.contains(s.id)));
+      final songs = recentFirst(library.visible.where((s) => !widget.playlist.songIds.contains(s.id)));
       return HeroScaffold(
         header: Header('Add songs', subtitle: widget.playlist.name, leading: Icons.arrow_back_rounded),
         bottom: songs.isEmpty
@@ -375,7 +453,9 @@ class _AddSongsState extends State<AddSongs> {
             ? Empty(
                 Icons.music_note_rounded,
                 'Nothing to add',
-                library.songs.isEmpty ? 'Your library has no songs yet.' : 'Every song is already in this playlist.',
+                library.visible.isEmpty
+                    ? 'Your library has no songs to add.'
+                    : 'Every song is already in this playlist.',
               )
             : ListView.builder(
                 padding: const EdgeInsets.only(top: 22, bottom: 12),
@@ -407,14 +487,15 @@ class _AddSongsState extends State<AddSongs> {
   );
 }
 
-class _LikedCover extends StatelessWidget {
-  const _LikedCover({required this.size, required this.radius});
+class _SmartCover extends StatelessWidget {
+  const _SmartCover(this.icon, {required this.size, required this.radius});
+  final IconData icon;
   final double size, radius;
   @override
   Widget build(BuildContext context) => Container(
     width: size,
     height: size,
     decoration: BoxDecoration(color: skin.lime, borderRadius: BorderRadius.circular(radius)),
-    child: Icon(Icons.favorite_rounded, size: size * .48, color: artInk),
+    child: Icon(icon, size: size * .48, color: artInk),
   );
 }

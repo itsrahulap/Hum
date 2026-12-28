@@ -53,7 +53,7 @@ class _SearchState extends State<Search> {
     final q = _query.text.trim().toLowerCase();
     final songs = library.search(q);
     final artists = <String, int>{};
-    for (final s in library.songs) {
+    for (final s in library.visible) {
       if (s.artist.toLowerCase().contains(q)) artists[s.artist] = (artists[s.artist] ?? 0) + 1;
     }
     final lists = library.playlists.where((p) => p.name.toLowerCase().contains(q)).toList();

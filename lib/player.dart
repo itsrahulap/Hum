@@ -1,12 +1,16 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 import 'dart:math';
 
+import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
-import 'package:just_audio_background/just_audio_background.dart';
 
+import 'library.dart';
 import 'models.dart';
+import 'plays.dart';
 
 const _playError = 'Could not play this song.';
 
@@ -24,7 +28,8 @@ class _QueueOrder extends DefaultShuffleOrder {
 }
 
 class Player extends ChangeNotifier {
-  final audio = AudioPlayer();
+  final equalizer = AndroidEqualizer();
+  late final audio = AudioPlayer(audioPipeline: AudioPipeline(androidAudioEffects: [equalizer]));
   final List<Song> queue = [];
   String from = '';
   Duration? sleepFor;
@@ -33,6 +38,9 @@ class Player extends ChangeNotifier {
   Timer? _sleep;
   _QueueOrder _shuffleOrder = _QueueOrder();
   int _fade = 0;
+  File? _resume;
+  String _saved = '';
+  Future<void> _saving = Future.value();
 
   Future<void> init() async {
     final session = await AudioSession.instance;
@@ -45,6 +53,7 @@ class Player extends ChangeNotifier {
     });
     audio.shuffleModeEnabledStream.listen((_) => notifyListeners());
     audio.loopModeStream.listen((_) => notifyListeners());
+    audio.speedStream.listen((_) => notifyListeners());
     audio.positionDiscontinuityStream.listen((d) {
       if (sleepAtEnd && d.reason == PositionDiscontinuityReason.autoAdvance) {
         sleepAtEnd = false;
@@ -56,6 +65,62 @@ class Player extends ChangeNotifier {
       error = _playError;
       notifyListeners();
     });
+    audio.positionStream.map((p) => p.inSeconds ~/ 5).distinct().listen((_) => _remember());
+    final counter = PlayCounter();
+    audio.positionStream.listen((at) {
+      final song = current;
+      if (song != null && playing && counter.tick(song.id, at, duration)) unawaited(library.played(song));
+    });
+  }
+
+  Future<void> restore(File file) async {
+    try {
+      if (await file.exists()) {
+        final j = jsonDecode(await file.readAsString()) as Map<String, dynamic>;
+        final ids = (j['ids'] as List).cast<String>();
+        final songs = [for (final id in ids) ?library.song(id)];
+        final last = songs.indexWhere((s) => s.id == j['id']);
+        if (queue.isEmpty && songs.isNotEmpty) {
+          await playAll(
+            songs,
+            start: last < 0 ? 0 : last,
+            at: Duration(seconds: last < 0 ? 0 : j['seconds'] as int),
+            from: j['from'] as String,
+            play: false,
+          );
+        }
+      }
+    } catch (e) {
+      debugPrint('resume unreadable: $e');
+    }
+    _resume = file;
+  }
+
+  @override
+  void notifyListeners() {
+    super.notifyListeners();
+    _remember();
+  }
+
+  void _remember() {
+    final file = _resume;
+    final song = current;
+    if (file == null || song == null) return;
+    final data = jsonEncode({
+      'ids': [for (final s in queue) s.id],
+      'id': song.id,
+      'seconds': audio.position.inSeconds,
+      'from': from,
+    });
+    if (data == _saved) return;
+    _saved = data;
+    _saving = _saving
+        .then((_) async {
+          final tmp = File('${file.path}.tmp');
+          await tmp.writeAsString(data, flush: true);
+          await tmp.rename(file.path);
+        })
+        .catchError((Object e) => debugPrint('resume not saved: $e'));
   }
 
   Song? get current {
@@ -80,10 +145,24 @@ class Player extends ChangeNotifier {
 
   AudioSource _source(Song s) => AudioSource.uri(
     Uri.parse(s.uri),
-    tag: MediaItem(id: s.id, title: s.title, artist: s.artist, duration: s.duration),
+    tag: MediaItem(
+      id: s.id,
+      title: s.title,
+      artist: s.artist,
+      duration: s.duration,
+      artUri: s.uri.startsWith('content:') ? Uri.parse(s.uri) : null,
+      extras: const {'loadThumbnailUri': 'yes'},
+    ),
   );
 
-  Future<void> playAll(List<Song> songs, {int start = 0, bool? shuffled, String from = 'Songs'}) async {
+  Future<void> playAll(
+    List<Song> songs, {
+    int start = 0,
+    bool? shuffled,
+    String from = 'Songs',
+    Duration at = Duration.zero,
+    bool play = true,
+  }) async {
     if (songs.isEmpty) return;
     error = null;
     this.from = from;
@@ -95,10 +174,11 @@ class Player extends ChangeNotifier {
       await audio.setAudioSources(
         [for (final s in queue) _source(s)],
         initialIndex: start,
+        initialPosition: at,
         shuffleOrder: _shuffleOrder = _QueueOrder(),
       );
       if (shuffled == true) await audio.shuffle();
-      unawaited(audio.play());
+      if (play) unawaited(audio.play());
     } catch (e) {
       if (e is! PlayerInterruptedException) error = _playError;
     }
@@ -108,8 +188,9 @@ class Player extends ChangeNotifier {
   Future<void> shuffleAll(List<Song> songs, {required String from}) =>
       playAll(songs, start: Random().nextInt(songs.length), shuffled: true, from: from);
 
-  Future<void> toggle() async {
-    if (playing) return audio.pause();
+  Future<void> toggle() => playing ? audio.pause() : play();
+
+  Future<void> play() async {
     if (audio.processingState == ProcessingState.completed) {
       await audio.seek(Duration.zero, index: order.firstOrNull ?? 0);
     }
@@ -125,6 +206,22 @@ class Player extends ChangeNotifier {
     await audio.seek(Duration.zero, index: i);
     unawaited(audio.play());
   }
+
+  Future<void> setShuffle(bool on) async {
+    if (on) await audio.shuffle();
+    await audio.setShuffleModeEnabled(on);
+  }
+
+  Future<void> setSpeed(double speed) async {
+    await library.setSpeed(speed);
+    await audio.setSpeed(speed);
+  }
+
+  Future<void> cycleRepeat() => audio.setLoopMode(switch (repeat) {
+    LoopMode.off => LoopMode.all,
+    LoopMode.all => LoopMode.one,
+    LoopMode.one => LoopMode.off,
+  });
 
   Future<void> cycleMode() async {
     if (shuffle) {
@@ -180,6 +277,21 @@ class Player extends ChangeNotifier {
   }
 
   Future<void> setSkipSilence(bool value) => audio.setSkipSilenceEnabled(value);
+
+  Future<void> restoreEqualizer() async {
+    await equalizer.setEnabled(library.eqOn);
+    unawaited(
+      equalizer.parameters
+          .then((p) => setGains(p, library.eqGains))
+          .catchError((Object e) => debugPrint('equalizer not restored: $e')),
+    );
+  }
+
+  Future<void> setGains(AndroidEqualizerParameters p, List<double> gains) async {
+    for (var i = 0; i < min(p.bands.length, gains.length); i++) {
+      await p.bands[i].setGain(gains[i].clamp(p.minDecibels, p.maxDecibels));
+    }
+  }
 
   void setSleep(Duration? after, {bool endOfSong = false}) {
     _sleep?.cancel();

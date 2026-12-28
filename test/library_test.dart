@@ -17,8 +17,15 @@ void main() {
     final reloaded = Library(file);
     await reloaded.load();
     expect(reloaded.songsOf(reloaded.playlists.single).single.title, 'A');
-    await reloaded.removeSong(reloaded.songs.single);
+    await reloaded.removeSongs([reloaded.songs.single]);
     expect(reloaded.playlists.single.songIds, isEmpty);
+
+    final kept = Song(uri: 'content://k', title: 'K', artist: 'B', durationMs: 60000, added: DateTime(2026));
+    await reloaded.addSongs([kept]);
+    await reloaded.played(kept);
+    final again = Library(file);
+    await again.load();
+    expect([again.songs.single.plays, again.mostPlayed.length, again.recentlyPlayed.length], [1, 1, 1]);
 
     await file.writeAsString('{broken');
     await Library(file).load();

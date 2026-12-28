@@ -29,8 +29,13 @@
 - Plays the music already on your phone, with background playback and media controls
 - Queue with reorder and swipe to remove, shuffle, repeat, play next
 - Playlists, liked songs, search by title or artist
+- Stops when swiped away, and reopens with your last song
 - Download an audio file from a direct link (MP3, M4A, AAC, FLAC, WAV, OGG, Opus, up to 500 MB) to `Music/Hum`
-- Sleep timer (15–60 minutes or end of song) and skip silence
+- Sleep timer (15–60 minutes or end of song), skip silence, equalizer and playback speed from 0.5x to 2x
+- Album artwork, folder browsing, recently and most played, and an option to hide short clips
+- Select several songs at once, and write edited names into MP3 and M4A files
+- Lock screen controls with like and shuffle (Android 13 or newer) and a home screen widget
+- Back up playlists and likes to Downloads, and restore them
 - Five themes: Pine, Mint, Mono, Sky, Dark
 - No account, ads or analytics
 

@@ -2,9 +2,11 @@ import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
+import 'media.dart';
 import 'models.dart';
 import 'player.dart';
 import 'screens/now_playing.dart';
+import 'screens/selection.dart';
 import 'screens/sheets.dart';
 import 'theme.dart';
 
@@ -18,14 +20,40 @@ TextStyle style(double size, {Color? color, FontWeight weight = FontWeight.w400}
     TextStyle(fontSize: size, color: color ?? skin.ink, fontWeight: weight, height: 1.2);
 
 class Cover extends StatelessWidget {
-  const Cover(this.kind, {super.key, this.size = 46, this.radius = 14});
+  const Cover(this.kind, {super.key, this.uri, this.size = 46, this.radius = 14});
   final int kind;
+  final String? uri;
   final double size, radius;
   @override
   Widget build(BuildContext context) => ClipRRect(
     borderRadius: BorderRadius.circular(radius),
-    child: CustomPaint(size: Size.square(size), painter: _CoverPainter(kind % 4, skin.tints)),
+    child: Art(
+      uri,
+      size: size,
+      fallback: CustomPaint(size: Size.square(size), painter: _CoverPainter(kind % 4, skin.tints)),
+    ),
   );
+}
+
+class Art extends StatelessWidget {
+  const Art(this.uri, {super.key, required this.size, required this.fallback});
+  final String? uri;
+  final double size;
+  final Widget fallback;
+  @override
+  Widget build(BuildContext context) {
+    final from = uri;
+    if (from == null || !from.startsWith('content:') || SongArt.missing.contains(from)) return fallback;
+    return Image(
+      image: SongArt(from, size > 64 ? 512 : 192),
+      width: size,
+      height: size,
+      fit: BoxFit.cover,
+      excludeFromSemantics: true,
+      frameBuilder: (_, child, frame, _) => frame == null ? fallback : child,
+      errorBuilder: (_, _, _) => fallback,
+    );
+  }
 }
 
 class _CoverPainter extends CustomPainter {
@@ -291,32 +319,36 @@ class DragHandle extends StatelessWidget {
 }
 
 class SongRow extends StatelessWidget {
-  const SongRow(this.song, {super.key, required this.onTap, this.trailing, this.fill});
+  const SongRow(this.song, {super.key, required this.onTap, this.trailing, this.fill, this.selection, this.handle});
   final Song song;
   final VoidCallback onTap;
   final Widget? trailing;
   final Color? fill;
+  final Selection? selection;
+  final Widget? handle;
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: player,
     builder: (context, _) {
       final now = player.current?.id == song.id;
       final ink = fill == null ? skin.ink : onTint;
+      final selecting = selection?.active ?? false;
+      final picked = selection?.ids.contains(song.id) ?? false;
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
         child: Material(
-          color: fill ?? (now ? skin.soft : Colors.transparent),
+          color: fill ?? (now || picked ? skin.soft : Colors.transparent),
           borderRadius: BorderRadius.circular(20),
           child: Press(
             child: InkWell(
               borderRadius: BorderRadius.circular(20),
-              onTap: onTap,
-              onLongPress: () => showSongOptions(context, song),
+              onTap: selecting ? () => selection!.toggle(song) : onTap,
+              onLongPress: () => selection == null ? showSongOptions(context, song) : selection!.toggle(song),
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(10, 8, 4, 8),
                 child: Row(
                   children: [
-                    Cover(song.art),
+                    Cover(song.art, uri: song.uri),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(
@@ -343,14 +375,27 @@ class SongRow extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 6),
                         child: Icon(Icons.equalizer_rounded, color: ink, semanticLabel: 'Now playing'),
                       ),
-                    trailing ??
-                        Press(
-                          child: IconButton(
-                            tooltip: 'Song options',
-                            icon: Icon(Icons.more_vert_rounded, color: fill == null ? skin.mute : onTint, size: 20),
-                            onPressed: () => showSongOptions(context, song),
-                          ),
+                    if (selecting)
+                      Padding(
+                        padding: const EdgeInsets.all(10),
+                        child: Icon(
+                          picked ? Icons.check_circle_rounded : Icons.circle_outlined,
+                          size: 28,
+                          color: picked ? Theme.of(context).colorScheme.primary : skin.mute,
+                          semanticLabel: picked ? 'Selected' : 'Not selected',
                         ),
+                      )
+                    else ...[
+                      trailing ??
+                          Press(
+                            child: IconButton(
+                              tooltip: 'Song options',
+                              icon: Icon(Icons.more_vert_rounded, color: fill == null ? skin.mute : onTint, size: 20),
+                              onPressed: () => showSongOptions(context, song),
+                            ),
+                          ),
+                      ?handle,
+                    ],
                   ],
                 ),
               ),
@@ -386,7 +431,7 @@ class MiniPlayer extends StatelessWidget {
                     padding: const EdgeInsets.fromLTRB(10, 8, 4, 6),
                     child: Row(
                       children: [
-                        Cover(song.art, size: 44),
+                        Cover(song.art, uri: song.uri, size: 44),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(
