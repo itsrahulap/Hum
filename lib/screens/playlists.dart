@@ -1,3 +1,4 @@
+import 'package:just_audio/just_audio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/semantics.dart';
 
@@ -196,6 +197,31 @@ class PlaylistPage extends StatelessWidget {
     );
   }
 
+  Widget _repeat() => ListenableBuilder(
+    listenable: player,
+    builder: (_, _) {
+      final mode = player.repeat;
+      final on = mode != LoopMode.off;
+      return Press(
+        child: IconButton(
+          tooltip: switch (mode) {
+            LoopMode.off => 'Repeat off',
+            LoopMode.all => 'Repeat all',
+            LoopMode.one => 'Repeat one',
+          },
+          onPressed: player.cycleRepeat,
+          style: IconButton.styleFrom(
+            backgroundColor: on ? skin.btn : Colors.white,
+            foregroundColor: on ? skin.onBtn : onTint,
+            fixedSize: const Size.square(52),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          ),
+          icon: Icon(mode == LoopMode.one ? Icons.repeat_one_rounded : Icons.repeat_rounded),
+        ),
+      );
+    },
+  );
+
   Widget _header(BuildContext context, List<Song> songs) {
     final p = playlist;
     Widget button(String label, IconData icon, Color fill, Color ink, VoidCallback? onPressed) => Expanded(
@@ -294,6 +320,8 @@ class PlaylistPage extends StatelessWidget {
                 onTint,
                 songs.isEmpty ? null : () => player.shuffleAll(songs, from: _name),
               ),
+              const SizedBox(width: 10),
+              _repeat(),
             ],
           ),
         ],

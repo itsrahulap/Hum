@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -23,6 +24,7 @@ Future<void> main() async {
   await library.load();
   await player.init();
   await player.setSkipSilence(library.skipSilence);
+  unawaited(player.restore(File('${dir.path}/resume.json')));
   runApp(const HumApp());
 }
 
