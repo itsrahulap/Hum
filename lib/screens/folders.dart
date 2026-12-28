@@ -5,6 +5,7 @@ import '../models.dart';
 import '../player.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'selection.dart';
 
 const _unsorted = 'Not sorted yet';
 
@@ -52,7 +53,9 @@ class FolderPage extends StatelessWidget {
   final String folder;
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
+  Widget build(BuildContext context) => Selecting(builder: (context, selection) => _page(selection));
+
+  Widget _page(Selection selection) => ListenableBuilder(
     listenable: library,
     builder: (context, _) {
       final songs = recentFirst(library.visible.where((s) => s.folder == folder));
@@ -76,7 +79,7 @@ class FolderPage extends StatelessWidget {
                   ),
                 ),
         ),
-        bottom: MiniPlayer(),
+        bottom: selection.active ? SelectionBar(selection, songs) : MiniPlayer(),
         body: ListView(
           padding: const EdgeInsets.only(top: 22, bottom: 12),
           children: [
@@ -107,6 +110,7 @@ class FolderPage extends StatelessWidget {
             for (final (i, song) in songs.indexed)
               SongRow(
                 song,
+                selection: selection,
                 onTap: () => player.playAll(songs, start: i, from: name),
               ),
           ],

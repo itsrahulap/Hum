@@ -13,6 +13,7 @@ class CloseService : Service() {
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         getSystemService(NotificationManager::class.java).cancelAll()
-        Process.killProcess(Process.myPid())
+        HumWidget.closed(this)
+        synchronized(TagWriter.overwriting) { Process.killProcess(Process.myPid()) }
     }
 }

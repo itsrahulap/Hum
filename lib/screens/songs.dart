@@ -7,6 +7,7 @@ import '../player.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'folders.dart';
+import 'selection.dart';
 
 class Songs extends StatefulWidget {
   const Songs({super.key});
@@ -52,7 +53,7 @@ class _SongsState extends State<Songs> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: library,
+    listenable: Listenable.merge([library, songsSelection]),
     builder: (context, _) {
       final all = library.visible;
       final songs = _sorted(all);
@@ -89,7 +90,10 @@ class _SongsState extends State<Songs> {
                     child: Pills(
                       const ['Recent', 'A to Z', 'Artist', 'Saved', 'Folders'],
                       selected: _sort,
-                      onSelected: (i) => setState(() => _sort = i),
+                      onSelected: (i) {
+                        songsSelection.clear();
+                        setState(() => _sort = i);
+                      },
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -114,10 +118,12 @@ class _SongsState extends State<Songs> {
                             itemCount: songs.length,
                             itemBuilder: (_, i) => SongRow(
                               songs[i],
+                              selection: songsSelection,
                               onTap: () => player.playAll(songs, start: i, from: 'Songs'),
                             ),
                           ),
                   ),
+                  if (songsSelection.active) SelectionBar(songsSelection, songs),
                 ],
               ),
       );

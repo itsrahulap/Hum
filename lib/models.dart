@@ -8,6 +8,8 @@ class Song {
     this.saved = false,
     this.liked = false,
     this.folder = '',
+    this.plays = 0,
+    this.lastPlayed,
   });
 
   factory Song.fromJson(Map<String, dynamic> json) => Song(
@@ -19,6 +21,8 @@ class Song {
     saved: json['saved'] as bool,
     liked: json['liked'] as bool,
     folder: json['folder'] as String? ?? '',
+    plays: json['plays'] as int? ?? 0,
+    lastPlayed: DateTime.tryParse(json['lastPlayed'] as String? ?? ''),
   );
 
   final String uri;
@@ -29,6 +33,8 @@ class Song {
   final bool saved;
   bool liked;
   String folder;
+  int plays;
+  DateTime? lastPlayed;
 
   String get id => uri;
   int get art => artOf(uri);
@@ -43,6 +49,8 @@ class Song {
     'saved': saved,
     'liked': liked,
     'folder': folder,
+    'plays': plays,
+    'lastPlayed': ?lastPlayed?.toIso8601String(),
   };
 }
 

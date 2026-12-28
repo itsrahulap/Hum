@@ -3,13 +3,14 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
-import 'package:just_audio_background/just_audio_background.dart';
 
 import 'library.dart';
 import 'models.dart';
+import 'plays.dart';
 
 const _playError = 'Could not play this song.';
 
@@ -52,6 +53,7 @@ class Player extends ChangeNotifier {
     });
     audio.shuffleModeEnabledStream.listen((_) => notifyListeners());
     audio.loopModeStream.listen((_) => notifyListeners());
+    audio.speedStream.listen((_) => notifyListeners());
     audio.positionDiscontinuityStream.listen((d) {
       if (sleepAtEnd && d.reason == PositionDiscontinuityReason.autoAdvance) {
         sleepAtEnd = false;
@@ -64,6 +66,11 @@ class Player extends ChangeNotifier {
       notifyListeners();
     });
     audio.positionStream.map((p) => p.inSeconds ~/ 5).distinct().listen((_) => _remember());
+    final counter = PlayCounter();
+    audio.positionStream.listen((at) {
+      final song = current;
+      if (song != null && playing && counter.tick(song.id, at, duration)) unawaited(library.played(song));
+    });
   }
 
   Future<void> restore(File file) async {
@@ -181,8 +188,9 @@ class Player extends ChangeNotifier {
   Future<void> shuffleAll(List<Song> songs, {required String from}) =>
       playAll(songs, start: Random().nextInt(songs.length), shuffled: true, from: from);
 
-  Future<void> toggle() async {
-    if (playing) return audio.pause();
+  Future<void> toggle() => playing ? audio.pause() : play();
+
+  Future<void> play() async {
     if (audio.processingState == ProcessingState.completed) {
       await audio.seek(Duration.zero, index: order.firstOrNull ?? 0);
     }
@@ -197,6 +205,16 @@ class Player extends ChangeNotifier {
   Future<void> jumpTo(int i) async {
     await audio.seek(Duration.zero, index: i);
     unawaited(audio.play());
+  }
+
+  Future<void> setShuffle(bool on) async {
+    if (on) await audio.shuffle();
+    await audio.setShuffleModeEnabled(on);
+  }
+
+  Future<void> setSpeed(double speed) async {
+    await library.setSpeed(speed);
+    await audio.setSpeed(speed);
   }
 
   Future<void> cycleRepeat() => audio.setLoopMode(switch (repeat) {

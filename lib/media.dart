@@ -44,12 +44,24 @@ Future<Song> saveToMusic(String path, String fileName, {required String title, r
   );
 }
 
+Future<void> updateWidget(String title, String artist, bool playing) async {
+  try {
+    await _channel.invokeMethod<void>('widget', {'title': title, 'artist': artist, 'playing': playing});
+  } on MissingPluginException catch (e) {
+    debugPrint('widget not updated: $e');
+  }
+}
+
 Future<void> exportBackup(String fileName, String json) =>
     _channel.invokeMethod<void>('exportBackup', {'fileName': fileName, 'json': json});
 
 Future<String?> pickBackup() => _channel.invokeMethod<String>('pickBackup');
 
-Future<bool> deleteFromPhone(String uri) async => await _channel.invokeMethod<bool>('delete', {'uri': uri}) ?? false;
+Future<List<String>> deleteFromPhone(List<String> uris) async =>
+    await _channel.invokeListMethod<String>('delete', {'uris': uris}) ?? [];
+
+Future<String> writeTags(String uri, {required String title, String? artist}) async =>
+    await _channel.invokeMethod<String>('writeTags', {'uri': uri, 'title': title, 'artist': artist}) ?? 'failed';
 
 Future<int?> scanIntoLibrary() async {
   if (!await allowAudio()) return null;

@@ -6,6 +6,7 @@ import 'media.dart';
 import 'models.dart';
 import 'player.dart';
 import 'screens/now_playing.dart';
+import 'screens/selection.dart';
 import 'screens/sheets.dart';
 import 'theme.dart';
 
@@ -318,27 +319,31 @@ class DragHandle extends StatelessWidget {
 }
 
 class SongRow extends StatelessWidget {
-  const SongRow(this.song, {super.key, required this.onTap, this.trailing, this.fill});
+  const SongRow(this.song, {super.key, required this.onTap, this.trailing, this.fill, this.selection, this.handle});
   final Song song;
   final VoidCallback onTap;
   final Widget? trailing;
   final Color? fill;
+  final Selection? selection;
+  final Widget? handle;
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: player,
     builder: (context, _) {
       final now = player.current?.id == song.id;
       final ink = fill == null ? skin.ink : onTint;
+      final selecting = selection?.active ?? false;
+      final picked = selection?.ids.contains(song.id) ?? false;
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
         child: Material(
-          color: fill ?? (now ? skin.soft : Colors.transparent),
+          color: fill ?? (now || picked ? skin.soft : Colors.transparent),
           borderRadius: BorderRadius.circular(20),
           child: Press(
             child: InkWell(
               borderRadius: BorderRadius.circular(20),
-              onTap: onTap,
-              onLongPress: () => showSongOptions(context, song),
+              onTap: selecting ? () => selection!.toggle(song) : onTap,
+              onLongPress: () => selection == null ? showSongOptions(context, song) : selection!.toggle(song),
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(10, 8, 4, 8),
                 child: Row(
@@ -370,14 +375,27 @@ class SongRow extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 6),
                         child: Icon(Icons.equalizer_rounded, color: ink, semanticLabel: 'Now playing'),
                       ),
-                    trailing ??
-                        Press(
-                          child: IconButton(
-                            tooltip: 'Song options',
-                            icon: Icon(Icons.more_vert_rounded, color: fill == null ? skin.mute : onTint, size: 20),
-                            onPressed: () => showSongOptions(context, song),
-                          ),
+                    if (selecting)
+                      Padding(
+                        padding: const EdgeInsets.all(10),
+                        child: Icon(
+                          picked ? Icons.check_circle_rounded : Icons.circle_outlined,
+                          size: 28,
+                          color: picked ? Theme.of(context).colorScheme.primary : skin.mute,
+                          semanticLabel: picked ? 'Selected' : 'Not selected',
                         ),
+                      )
+                    else ...[
+                      trailing ??
+                          Press(
+                            child: IconButton(
+                              tooltip: 'Song options',
+                              icon: Icon(Icons.more_vert_rounded, color: fill == null ? skin.mute : onTint, size: 20),
+                              onPressed: () => showSongOptions(context, song),
+                            ),
+                          ),
+                      ?handle,
+                    ],
                   ],
                 ),
               ),

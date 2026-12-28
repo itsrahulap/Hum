@@ -46,7 +46,7 @@ class NowPlaying extends StatelessWidget {
                         )
                       else ...[
                         Expanded(child: _Dial(accent: accent)),
-                        _title(song),
+                        _title(context, song),
                         _controls(song, accent, light ? onTint : skin.onBtn),
                         _upNext(context),
                       ],
@@ -95,23 +95,40 @@ class NowPlaying extends StatelessWidget {
     ),
   );
 
-  Widget _title(Song song) => Padding(
-    padding: const EdgeInsets.fromLTRB(32, 16, 32, 0),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _title(BuildContext context, Song song) => Padding(
+    padding: const EdgeInsets.fromLTRB(32, 16, 24, 0),
+    child: Row(
       children: [
-        Text(
-          song.title,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: style(28, color: skin.onHero, weight: FontWeight.w900),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                song.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: style(28, color: skin.onHero, weight: FontWeight.w900),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                player.error ?? song.artist,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: style(16, color: skin.fade),
+              ),
+            ],
+          ),
         ),
-        const SizedBox(height: 4),
-        Text(
-          player.error ?? song.artist,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: style(16, color: skin.fade),
+        const SizedBox(width: 8),
+        Press(
+          child: IconButton(
+            tooltip: 'Playback speed',
+            onPressed: () => showSpeed(context),
+            icon: Text(
+              speedLabel(player.audio.speed),
+              style: style(15, color: skin.onHero, weight: FontWeight.w900),
+            ),
+          ),
         ),
       ],
     ),

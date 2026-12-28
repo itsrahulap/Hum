@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'library.dart';
 import 'models.dart';
@@ -19,6 +20,10 @@ String makeBackup(Library library) => jsonEncode({
   'liked': [for (final s in library.liked) _write(s)],
   'playlists': [
     for (final p in library.playlists) {'name': p.name, 'songs': library.songsOf(p).map(_write).toList()},
+  ],
+  'plays': [
+    for (final s in library.songs)
+      if (s.plays > 0) {..._write(s), 'plays': s.plays, 'lastPlayed': ?s.lastPlayed?.toIso8601String()},
   ],
   'settings': {
     'look': library.look,
@@ -53,6 +58,15 @@ Future<({int matched, int total})> restoreBackup(Library library, String text) a
         else
           throw const FormatException('bad playlist'),
     ];
+    final history = data['plays'] ?? const [];
+    if (history is! List) throw const FormatException('bad play history');
+    final plays = [
+      for (final p in history)
+        if (p case {'plays': int count, 'lastPlayed': String at})
+          (ref: _read(p), count: count, at: DateTime.parse(at))
+        else
+          throw const FormatException('bad play history'),
+    ];
     if (folders.any((f) => f is! String)) throw const FormatException('bad folder');
     if (gains.any((g) => g is! num)) throw const FormatException('bad equalizer');
 
@@ -71,6 +85,12 @@ Future<({int matched, int total})> restoreBackup(Library library, String text) a
 
     for (final ref in likes) {
       match(ref)?.liked = true;
+    }
+    for (final entry in plays) {
+      final song = match(entry.ref);
+      if (song == null) continue;
+      song.plays = max(song.plays, entry.count);
+      if (song.lastPlayed?.isBefore(entry.at) ?? true) song.lastPlayed = entry.at;
     }
     final now = DateTime.now().microsecondsSinceEpoch;
     for (final (i, list) in lists.indexed) {

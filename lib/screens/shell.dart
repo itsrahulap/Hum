@@ -7,6 +7,7 @@ import 'home.dart';
 import 'playlists.dart';
 import 'save_audio.dart';
 import 'search.dart';
+import 'selection.dart';
 import 'songs.dart';
 
 class Shell extends StatefulWidget {
@@ -29,6 +30,7 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
 
   void _go(int tab) {
     FocusManager.instance.primaryFocus?.unfocus();
+    songsSelection.clear();
     if (tab != _tab && !MediaQuery.disableAnimationsOf(context)) _controller.forward(from: 0);
     setState(() => _tab = tab);
   }
@@ -65,14 +67,15 @@ class _ShellState extends State<Shell> with SingleTickerProviderStateMixin {
   }
 
   @override
-  Widget build(BuildContext context) => PopScope(
-    canPop: _tab == 0,
-    onPopInvokedWithResult: (didPop, _) {
-      if (!didPop) _go(0);
-    },
-    child: ListenableBuilder(
-      listenable: library,
-      builder: (context, _) => Scaffold(
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([library, songsSelection]),
+    builder: (context, _) => PopScope(
+      canPop: _tab == 0 && !songsSelection.active,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        songsSelection.active ? songsSelection.clear() : _go(0);
+      },
+      child: Scaffold(
         backgroundColor: skin.sheet,
         body: TabEntrance(
           animation: _entrance,
