@@ -387,7 +387,7 @@ class _AddSongsState extends State<AddSongs> {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: library,
     builder: (context, _) {
-      final songs = recentFirst(library.songs.where((s) => !widget.playlist.songIds.contains(s.id)));
+      final songs = recentFirst(library.visible.where((s) => !widget.playlist.songIds.contains(s.id)));
       return HeroScaffold(
         header: Header('Add songs', subtitle: widget.playlist.name, leading: Icons.arrow_back_rounded),
         bottom: songs.isEmpty
@@ -403,7 +403,9 @@ class _AddSongsState extends State<AddSongs> {
             ? Empty(
                 Icons.music_note_rounded,
                 'Nothing to add',
-                library.songs.isEmpty ? 'Your library has no songs yet.' : 'Every song is already in this playlist.',
+                library.visible.isEmpty
+                    ? 'Your library has no songs to add.'
+                    : 'Every song is already in this playlist.',
               )
             : ListView.builder(
                 padding: const EdgeInsets.only(top: 22, bottom: 12),

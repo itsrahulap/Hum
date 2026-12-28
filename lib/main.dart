@@ -18,12 +18,15 @@ Future<void> main() async {
     androidNotificationChannelName: 'Playback',
     androidNotificationOngoing: true,
     androidNotificationIcon: 'drawable/ic_stat_hum',
+    artDownscaleWidth: 512,
+    artDownscaleHeight: 512,
   );
   final dir = await getApplicationDocumentsDirectory();
   library = Library(File('${dir.path}/library.json'));
   await library.load();
   await player.init();
   await player.setSkipSilence(library.skipSilence);
+  await player.restoreEqualizer();
   unawaited(player.restore(File('${dir.path}/resume.json')));
   runApp(const HumApp());
 }

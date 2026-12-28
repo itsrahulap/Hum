@@ -14,7 +14,7 @@ class Home extends StatelessWidget {
   final ValueChanged<int> onTab;
 
   void _mix(BuildContext context) {
-    final songs = library.songs;
+    final songs = library.visible;
     if (songs.isEmpty) return toast(context, 'Add some songs first.');
     player.shuffleAll(songs, from: 'Mix');
   }
@@ -96,9 +96,9 @@ class Home extends StatelessWidget {
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text(
-                                library.songs.isEmpty
+                                library.visible.isEmpty
                                     ? 'Search your music'
-                                    : 'Search ${songCount(library.songs.length)}',
+                                    : 'Search ${songCount(library.visible.length)}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: style(14, color: skin.fade),
@@ -145,7 +145,7 @@ class Home extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: library,
     builder: (context, _) {
-      final recent = recentFirst(library.songs).take(8).toList();
+      final recent = recentFirst(library.visible).take(8).toList();
       final lists = <Playlist?>[...library.playlists, if (library.liked.isNotEmpty) null];
       return HeroScaffold(
         header: _header(context),

@@ -1,10 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../backup.dart';
 import '../library.dart';
+import '../media.dart';
 import '../models.dart';
 import '../player.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'equalizer.dart';
 import 'sheets.dart';
 
 class Settings extends StatelessWidget {
@@ -78,6 +81,35 @@ class Settings extends StatelessWidget {
     ),
   );
 
+  Future<void> _backUp(BuildContext context) async {
+    var message = 'Backup saved to Downloads.';
+    try {
+      final day = DateTime.now().toIso8601String().substring(0, 10);
+      await exportBackup('hum-backup-$day.json', makeBackup(library));
+    } catch (e) {
+      debugPrint('backup failed: $e');
+      message = 'Could not save the backup. Try again.';
+    }
+    if (context.mounted) toast(context, message);
+  }
+
+  Future<void> _restore(BuildContext context) async {
+    String message;
+    try {
+      final text = await pickBackup();
+      if (text == null) return;
+      final result = await restoreBackup(library, text);
+      await player.setSkipSilence(library.skipSilence);
+      await player.restoreEqualizer();
+      _rebuildAll(WidgetsBinding.instance.rootElement!);
+      message = 'Restored. Matched ${result.matched} of ${songCount(result.total)}.';
+    } catch (e) {
+      debugPrint('restore failed: $e');
+      message = 'Could not restore. Choose a Hum backup file.';
+    }
+    if (context.mounted) toast(context, message);
+  }
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: Listenable.merge([library, player]),
@@ -108,6 +140,18 @@ class Settings extends StatelessWidget {
               library.setSkipSilence(value);
               player.setSkipSilence(value);
             }),
+            _item('Equalizer', library.eqOn ? 'On' : 'Off', () => push(context, const EqualizerScreen())),
+            _heading('Library'),
+            _item(
+              'Hide clips under 30 seconds',
+              library.hideShort ? 'On' : 'Off',
+              () => library.setHideShort(!library.hideShort),
+            ),
+            for (final folder in library.hiddenFolders)
+              _item('Hidden: ${folderName(folder)}', 'Unhide', () => library.setFolderHidden(folder, false)),
+            _heading('Backup'),
+            _item('Back up playlists and likes', 'Downloads', () => _backUp(context)),
+            _item('Restore from a backup', 'Choose file', () => _restore(context)),
             _heading('Saving'),
             _item('Folder', 'Music/Hum'),
             _heading('Storage'),

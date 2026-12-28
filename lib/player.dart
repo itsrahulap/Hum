@@ -27,7 +27,8 @@ class _QueueOrder extends DefaultShuffleOrder {
 }
 
 class Player extends ChangeNotifier {
-  final audio = AudioPlayer();
+  final equalizer = AndroidEqualizer();
+  late final audio = AudioPlayer(audioPipeline: AudioPipeline(androidAudioEffects: [equalizer]));
   final List<Song> queue = [];
   String from = '';
   Duration? sleepFor;
@@ -137,7 +138,14 @@ class Player extends ChangeNotifier {
 
   AudioSource _source(Song s) => AudioSource.uri(
     Uri.parse(s.uri),
-    tag: MediaItem(id: s.id, title: s.title, artist: s.artist, duration: s.duration),
+    tag: MediaItem(
+      id: s.id,
+      title: s.title,
+      artist: s.artist,
+      duration: s.duration,
+      artUri: s.uri.startsWith('content:') ? Uri.parse(s.uri) : null,
+      extras: const {'loadThumbnailUri': 'yes'},
+    ),
   );
 
   Future<void> playAll(
@@ -251,6 +259,21 @@ class Player extends ChangeNotifier {
   }
 
   Future<void> setSkipSilence(bool value) => audio.setSkipSilenceEnabled(value);
+
+  Future<void> restoreEqualizer() async {
+    await equalizer.setEnabled(library.eqOn);
+    unawaited(
+      equalizer.parameters
+          .then((p) => setGains(p, library.eqGains))
+          .catchError((Object e) => debugPrint('equalizer not restored: $e')),
+    );
+  }
+
+  Future<void> setGains(AndroidEqualizerParameters p, List<double> gains) async {
+    for (var i = 0; i < min(p.bands.length, gains.length); i++) {
+      await p.bands[i].setGain(gains[i].clamp(p.minDecibels, p.maxDecibels));
+    }
+  }
 
   void setSleep(Duration? after, {bool endOfSong = false}) {
     _sleep?.cancel();

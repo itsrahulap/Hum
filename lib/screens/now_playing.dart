@@ -208,7 +208,7 @@ class NowPlaying extends StatelessWidget {
                       decoration: BoxDecoration(color: skin.soft, borderRadius: BorderRadius.circular(20)),
                       child: Row(
                         children: [
-                          if (next != null) ...[Cover(next.art), const SizedBox(width: 14)],
+                          if (next != null) ...[Cover(next.art, uri: next.uri), const SizedBox(width: 14)],
                           Expanded(
                             child: ConstrainedBox(
                               constraints: const BoxConstraints(minHeight: 46),
@@ -342,7 +342,7 @@ class _DialState extends State<_Dial> {
                     children: [
                       Positioned.fill(child: CustomPaint(painter: _ArcPainter(value, widget.accent, skin.glass))),
                       Center(
-                        child: _Record(size: radius * 1.707, spinning: player.playing),
+                        child: _Record(size: radius * 1.707, spinning: player.playing, uri: player.current?.uri),
                       ),
                       time(shown, -1),
                       time(total, 1),
@@ -384,7 +384,8 @@ class _ArcPainter extends CustomPainter {
 }
 
 class _Record extends StatefulWidget {
-  const _Record({required this.size, required this.spinning});
+  const _Record({required this.size, required this.spinning, this.uri});
+  final String? uri;
   final double size;
   final bool spinning;
   @override
@@ -424,7 +425,20 @@ class _RecordState extends State<_Record> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) => RotationTransition(
     turns: turns,
     child: RepaintBoundary(
-      child: CustomPaint(size: Size.square(math.max(0, widget.size)), painter: _RecordPainter(skin.lav)),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          CustomPaint(size: Size.square(math.max(0, widget.size)), painter: _RecordPainter(skin.lav)),
+          ClipOval(
+            child: Art(widget.uri, size: math.max(0, widget.size) * 116 / 280, fallback: const SizedBox.shrink()),
+          ),
+          Container(
+            width: math.max(0, widget.size) * 12 / 280,
+            height: math.max(0, widget.size) * 12 / 280,
+            decoration: const BoxDecoration(shape: BoxShape.circle, color: artInk),
+          ),
+        ],
+      ),
     ),
   );
 }

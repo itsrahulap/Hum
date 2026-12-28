@@ -104,7 +104,7 @@ void showSongOptions(BuildContext context, Song song) {
             padding: const EdgeInsets.fromLTRB(30, 0, 18, 12),
             child: Row(
               children: [
-                Cover(song.art),
+                Cover(song.art, uri: song.uri),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(

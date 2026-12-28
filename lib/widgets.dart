@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
+import 'media.dart';
 import 'models.dart';
 import 'player.dart';
 import 'screens/now_playing.dart';
@@ -18,14 +19,40 @@ TextStyle style(double size, {Color? color, FontWeight weight = FontWeight.w400}
     TextStyle(fontSize: size, color: color ?? skin.ink, fontWeight: weight, height: 1.2);
 
 class Cover extends StatelessWidget {
-  const Cover(this.kind, {super.key, this.size = 46, this.radius = 14});
+  const Cover(this.kind, {super.key, this.uri, this.size = 46, this.radius = 14});
   final int kind;
+  final String? uri;
   final double size, radius;
   @override
   Widget build(BuildContext context) => ClipRRect(
     borderRadius: BorderRadius.circular(radius),
-    child: CustomPaint(size: Size.square(size), painter: _CoverPainter(kind % 4, skin.tints)),
+    child: Art(
+      uri,
+      size: size,
+      fallback: CustomPaint(size: Size.square(size), painter: _CoverPainter(kind % 4, skin.tints)),
+    ),
   );
+}
+
+class Art extends StatelessWidget {
+  const Art(this.uri, {super.key, required this.size, required this.fallback});
+  final String? uri;
+  final double size;
+  final Widget fallback;
+  @override
+  Widget build(BuildContext context) {
+    final from = uri;
+    if (from == null || !from.startsWith('content:') || SongArt.missing.contains(from)) return fallback;
+    return Image(
+      image: SongArt(from, size > 64 ? 512 : 192),
+      width: size,
+      height: size,
+      fit: BoxFit.cover,
+      excludeFromSemantics: true,
+      frameBuilder: (_, child, frame, _) => frame == null ? fallback : child,
+      errorBuilder: (_, _, _) => fallback,
+    );
+  }
 }
 
 class _CoverPainter extends CustomPainter {
@@ -316,7 +343,7 @@ class SongRow extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(10, 8, 4, 8),
                 child: Row(
                   children: [
-                    Cover(song.art),
+                    Cover(song.art, uri: song.uri),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(
@@ -386,7 +413,7 @@ class MiniPlayer extends StatelessWidget {
                     padding: const EdgeInsets.fromLTRB(10, 8, 4, 6),
                     child: Row(
                       children: [
-                        Cover(song.art, size: 44),
+                        Cover(song.art, uri: song.uri, size: 44),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(

@@ -6,6 +6,7 @@ import '../models.dart';
 import '../player.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'folders.dart';
 
 class Songs extends StatefulWidget {
   const Songs({super.key});
@@ -19,15 +20,15 @@ class _SongsState extends State<Songs> {
 
   int _compareText(String a, String b) => a.toLowerCase().compareTo(b.toLowerCase());
 
-  List<Song> _sorted() => switch (_sort) {
-    1 => library.songs.toList()..sort((a, b) => _compareText(a.title, b.title)),
+  List<Song> _sorted(List<Song> all) => switch (_sort) {
+    1 => all.toList()..sort((a, b) => _compareText(a.title, b.title)),
     2 =>
-      library.songs.toList()..sort((a, b) {
+      all.toList()..sort((a, b) {
         final artist = _compareText(a.artist, b.artist);
         return artist != 0 ? artist : _compareText(a.title, b.title);
       }),
-    3 => recentFirst(library.songs.where((s) => s.saved)),
-    _ => recentFirst(library.songs),
+    3 => recentFirst(all.where((s) => s.saved)),
+    _ => recentFirst(all),
   };
 
   Future<void> _scan() async {
@@ -53,13 +54,12 @@ class _SongsState extends State<Songs> {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: library,
     builder: (context, _) {
-      final songs = _sorted();
+      final all = library.visible;
+      final songs = _sorted(all);
       return HeroScaffold(
         header: Header(
           'Songs',
-          subtitle: library.songs.isEmpty
-              ? songCount(0)
-              : '${songCount(library.songs.length)}, ${totalTime(library.songs)}',
+          subtitle: all.isEmpty ? songCount(0) : '${songCount(all.length)}, ${totalTime(all)}',
           action: Press(
             child: IconButton(
               tooltip: 'Scan phone for music',
@@ -87,19 +87,27 @@ class _SongsState extends State<Songs> {
                   Align(
                     alignment: Alignment.centerLeft,
                     child: Pills(
-                      const ['Recent', 'A to Z', 'Artist', 'Saved'],
+                      const ['Recent', 'A to Z', 'Artist', 'Saved', 'Folders'],
                       selected: _sort,
                       onSelected: (i) => setState(() => _sort = i),
                     ),
                   ),
                   const SizedBox(height: 12),
                   Expanded(
-                    child: songs.isEmpty
+                    child: all.isEmpty
+                        ? const Empty(
+                            Icons.visibility_off_rounded,
+                            'Everything is hidden',
+                            'Change what is hidden in Settings.',
+                          )
+                        : songs.isEmpty
                         ? const Empty(
                             Icons.download_rounded,
                             'Nothing saved yet',
                             'Audio you save from a link shows up here.',
                           )
+                        : _sort == 4
+                        ? FolderList(songs)
                         : ListView.builder(
                             key: ValueKey(_sort),
                             padding: const EdgeInsets.only(bottom: 12),
